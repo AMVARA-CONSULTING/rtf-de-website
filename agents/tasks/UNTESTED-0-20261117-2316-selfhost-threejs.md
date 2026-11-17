@@ -6,7 +6,7 @@
 - **Depends on:** none (can run after or parallel to fonts if careful)
 - **Before evidence:** `docs/before/01-hero-en.png`, `docs/before/02-page-en.png`, `docs/before/03-external-urls.txt`
 - **After evidence:** `docs/after/threejs/01-hero-en.png`, `docs/after/threejs/02-page-en.png`
-- **Agent runtime (sec):** 420
+- **Agent runtime (sec):** 622
 
 ## Goal
 Eliminate all `cdn.jsdelivr.net` usage. Vendor pinned `three@0.160.0` (+ GLTFLoader, DRACOLoader, RoomEnvironment, meshopt decoder, Draco libs) under `assets/vendor/three/` and retarget importmap + `DRACO_PATH` in `assets/robot3d.js`.

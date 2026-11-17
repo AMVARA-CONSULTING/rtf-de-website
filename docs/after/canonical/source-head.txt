@@ -1,0 +1,13 @@
+=== index.html head (canonical/og) ===
+11:  <link rel="canonical" href="https://rtf.de/">
+12:  <meta property="og:type" content="website">
+13:  <meta property="og:url" content="https://rtf.de/">
+14:  <meta property="og:title" content="Robotic Tech Frox — FIRST® Tech Challenge">
+15:  <meta property="og:description" content="FIRST Tech Challenge team from Germany. Robots, results, and the people behind them.">
+16:  <meta property="og:image" content="https://rtf.de/og-image.svg">
+
+=== seasons.html head (canonical/og) ===
+7:  <link rel="canonical" href="https://rtf.de/#seasons">
+
+=== github.io in index.html seasons.html (expect empty for metadata) ===
+(none)

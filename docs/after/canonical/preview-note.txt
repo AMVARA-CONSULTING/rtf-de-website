@@ -1,0 +1,1 @@
+Preview https://rtf.amvara.de/ served updated head; metadata URLs are https://rtf.de (verified via curl -sL grep).

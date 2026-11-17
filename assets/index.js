@@ -1,14 +1,15 @@
-/* RTF — live team statistics from FTCScout (https://ftcscout.org).
- * GraphQL API: https://api.ftcscout.org/graphql (public, CORS-enabled).
+/* RTF — team statistics from a same-origin FTCScout snapshot.
+ * Snapshot: assets/data/ftcscout-stats.json (refreshed offline; browser never
+ * calls an external stats API). Navigation links to ftcscout.org remain.
  *
- * One request fills the whole page:
- *   past    = team #20092 (seasons 2022–2025): awards + quickStats + 2025 matches
- *   current = team #37548 (season 2026):       awards + quickStats + 2026 matches
+ * Snapshot payload fills the whole page:
+ *   past    = team #20092 (seasons 2022–2025): quickStats + 2025 matches
+ *   current = team #37548 (season 2026):       quickStats + 2026 matches
  *
  * Renders:
  *   Hero facts:
  *     best OPR world rank all-time + its season
- *     current-season rank (when FTCScout has data)
+ *     current-season rank (when snapshot has data)
  *     latest played season's match win rate
  *     (award/inspire counts are static hand-counted values in the HTML)
  *   Stat cards ([data-rtf-stat-cards]):
@@ -22,7 +23,7 @@
 (function () {
   "use strict";
 
-  var API = "https://api.ftcscout.org/graphql";
+  var SNAPSHOT = "assets/data/ftcscout-stats.json";
   var PAST_TEAM = 20092;
   var CURRENT_TEAM = 37548;
   var CURRENT_SEASON = 2026;
@@ -35,50 +36,20 @@
     2026: ""
   };
 
-  var QUERY = [
-    "{",
-    "  past: teamByNumber(number: 20092) {",
-    "    s2025: quickStats(season: 2025) { season count tot { value rank } auto { value rank } dc { value rank } eg { value rank } }",
-    "    s2024: quickStats(season: 2024) { season count tot { value rank } auto { value rank } dc { value rank } eg { value rank } }",
-    "    s2023: quickStats(season: 2023) { season count tot { value rank } auto { value rank } dc { value rank } eg { value rank } }",
-    "    s2022: quickStats(season: 2022) { season count tot { value rank } auto { value rank } dc { value rank } eg { value rank } }",
-    "    m2025: matches(season: 2025) {",
-    "      alliance match { id hasBeenPlayed tournamentLevel series matchNum",
-    "        scores { ...on MatchScores2025 { red { totalPointsNp } blue { totalPointsNp } } }",
-    "      }",
-    "    }",
-    "  }",
-    "  current: teamByNumber(number: 37548) {",
-    "    s2026: quickStats(season: 2026) { season count tot { value rank } auto { value rank } dc { value rank } eg { value rank } }",
-    "    m2026: matches(season: 2026) {",
-    "      alliance match { id hasBeenPlayed",
-    "        scores { ...on MatchScores2026 { red { totalPointsNp } blue { totalPointsNp } } }",
-    "      }",
-    "    }",
-    "  }",
-    "}"
-  ].join("\n");
-
   /* ---------- fetching ---------- */
 
-  function gql() {
+  function loadSnapshot() {
     var ctrl = typeof AbortController === "function" ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
 
-    return fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: QUERY }),
-      signal: ctrl ? ctrl.signal : undefined
-    })
+    return fetch(SNAPSHOT, { signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
       })
       .then(function (json) {
         if (timer) clearTimeout(timer);
-        if (json.errors) throw new Error(json.errors[0].message);
-        return json.data || null;
+        return (json && json.data) || null;
       })
       .catch(function () {
         if (timer) clearTimeout(timer);
@@ -269,7 +240,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-rtf-stats]"), function (block) {
       if (block.getAttribute("data-rtf-stats-live") === "1") return;
       var note = block.querySelector("[data-rtf-stats-note]");
-      if (note) note.textContent = "Live update unavailable — showing last known values";
+      if (note) note.textContent = "Stats snapshot unavailable — values not loaded";
     });
   }
 
@@ -342,7 +313,7 @@
   document.addEventListener("rtf:refresh", renderAll);
 
   function init() {
-    gql().then(function (data) {
+    loadSnapshot().then(function (data) {
       var m = buildModel(data);
       if (!m) {
         markUnavailable();

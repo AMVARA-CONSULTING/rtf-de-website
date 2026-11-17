@@ -1,0 +1,16 @@
+---
+description: Robotic Tech Frox static site constraints for autoagents
+globs:
+alwaysApply: true
+---
+
+# RTF static site
+
+- Stack: **vanilla HTML/CSS/JS** only. No React/Vue/Svelte/Next unless a task explicitly migrates the stack.
+- Production site: **https://rtf.de**. Preview: **https://rtf.amvara.de**.
+- **No CDN / no Google Fonts / no jsDelivr** in shipped pages. Self-host under `assets/`.
+- Copy: implement **English first**. German is a **separate** translation task (double-pass).
+- Do not invent "placeholder domain" or "simulate cutover" prose in docs, comments, or commits.
+- Do not touch `agents/autoagents.env`, AuthInfo, API keys, or mailbox secrets.
+- Do not delete sibling legacy tree `../rtf_de/data/`.
+- Prefer smallest diff. No drive-by refactors.

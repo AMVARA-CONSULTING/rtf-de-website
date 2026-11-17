@@ -1,0 +1,13 @@
+---
+description: Autoagents safety for RTF repo
+globs:
+alwaysApply: true
+---
+
+# Autoagents safety
+
+- Commit as **Luipy56** only (env GIT_AUTHOR/COMMITTER). Never as root.
+- Do not commit `agents/autoagents.env`, `.runtime/`, stamp-only reviewer logs, or credential files.
+- Redmine notes (if any): English ASD-STE100 facts only; no secrets; no AuthInfo.
+- Read-only / audit tasks: **no code changes**, **no commits**, report in the task file.
+- Network: do not exfiltrate secrets; do not post tokens to Discord or public issues.

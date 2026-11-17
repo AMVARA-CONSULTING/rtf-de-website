@@ -1,0 +1,10 @@
+autoagents.env
+.env
+.venv/
+.aider*
+ssh-*-probe.log
+**/time-of-last-review.txt
+**/last-scan.json
+**/005-latest-context.txt
+**/008-latest-context.txt
+**/001-latest-context.txt

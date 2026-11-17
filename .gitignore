@@ -9,3 +9,11 @@ assets/models/*.body.*.glb
 assets/models/*.candidate.glb
 assets/models/*.merged.glb
 assets/models/*.log
+
+# autoagents local
+agents/autoagents.env
+agents/.runtime/
+agents/var/
+agents/loop.log
+agents/001-gh-reviewer/time-of-last-review.txt
+**/__pycache__/

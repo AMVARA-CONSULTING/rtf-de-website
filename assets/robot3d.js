@@ -1,10 +1,11 @@
 /* RTF — live 3D robot hero.
  *
- * Loads Three.js from a pinned CDN build and renders the robot inside the
- * .stage panel. The renderer canvas is sized to exactly fill the stage so no
- * content can spill out of the panel; the panel background is set from the
- * page theme so it matches in both light and dark modes. If the CDN or WebGL
- * is unavailable, the static SVG fallback already in the DOM stays visible.
+ * Loads self-hosted Three.js (assets/vendor/three, pinned 0.160.0) and renders
+ * the robot inside the .stage panel. The renderer canvas is sized to exactly
+ * fill the stage so no content can spill out of the panel; the panel
+ * background is set from the page theme so it matches in both light and dark
+ * modes. If the vendor modules or WebGL are unavailable, the static SVG
+ * fallback already in the DOM stays visible.
  *
  * Model sources, in priority order:
  *   1. ?onshape=<document link>  exported on the fly by the Onshape proxy
@@ -28,7 +29,7 @@
   var DEFAULT_MODEL = "assets/models/bot.glb";
   var DEFAULT_LABELS = "assets/models/bot-labels.glb";
   var FIT_SIZE = 3.1; // largest model dimension after auto-scaling, in scene units
-  var DRACO_PATH = "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/";
+  var DRACO_PATH = "assets/vendor/three/examples/jsm/libs/draco/";
   var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function buildRobot(THREE) {
@@ -628,7 +629,7 @@
     ]).then(function (mods) {
       boot(mods[0], mods[1].GLTFLoader, mods[2].DRACOLoader, mods[3].RoomEnvironment, mods[4].MeshoptDecoder);
     }).catch(function () {
-      /* CDN, import map or WebGL unavailable → keep the SVG fallback in place. */
+      /* Vendor import map or WebGL unavailable → keep the SVG fallback in place. */
       hideLoader(stage);
     });
   }

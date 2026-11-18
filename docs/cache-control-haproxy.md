@@ -8,7 +8,7 @@
 - `www.rtf.de`
 - `rtf.amvara.de`
 
-Same layer as CSP (`docs/csp-haproxy.md`). Apache in `rtf_de` does not set these headers (and HAProxy 2.3 cannot use path samples on `http-response` directly).
+Same layer as CSP (`docs/csp-haproxy.md`) and baseline security headers (`docs/sec-headers-haproxy.md`). Apache in `rtf_de` does not set these headers (and HAProxy 2.3 cannot use path samples on `http-response` directly).
 
 ## Policy
 

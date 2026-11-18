@@ -10,6 +10,8 @@ Hosts routed by ACL `is_rtf_de` → backend `rtf_de`:
 
 Header is set **only** on backend `rtf_de` so other HAProxy backends are unchanged.
 
+Related: Cache-Control (`docs/cache-control-haproxy.md`), baseline security headers HSTS/nosniff/Referrer/Permissions (`docs/sec-headers-haproxy.md`).
+
 ## Live snippet (`/home/amvara/projects/haproxy/conf/amvara2.cfg`)
 
 ```haproxy

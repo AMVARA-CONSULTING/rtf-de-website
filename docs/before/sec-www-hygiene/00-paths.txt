@@ -1,0 +1,23 @@
+# Before: preview DocumentRoot path status (2026-11-18T11:06:58Z)
+200 https://rtf.amvara.de/
+200 https://rtf.amvara.de/index.html
+200 https://rtf.amvara.de/seasons.html
+200 https://rtf.amvara.de/frox-logo.svg
+200 https://rtf.amvara.de/frox_head.svg
+200 https://rtf.amvara.de/assets/site.css
+200 https://rtf.amvara.de/assets/index.js
+200 https://rtf.amvara.de/assets/robot3d.js
+200 https://rtf.amvara.de/assets/fonts/dm-sans-latin-400-normal.woff2
+200 https://rtf.amvara.de/font_palette.md
+403 https://rtf.amvara.de/resources/
+200 https://rtf.amvara.de/resources/font_palette.md
+403 https://rtf.amvara.de/onshape/
+200 https://rtf.amvara.de/onshape/proxy.mjs
+200 https://rtf.amvara.de/onshape/README.md
+200 https://rtf.amvara.de/onshape/worker.js
+200 https://rtf.amvara.de/onshape/wrangler.toml
+200 https://rtf.amvara.de/server.mjs
+403 https://rtf.amvara.de/tools/
+200 https://rtf.amvara.de/tools/extract-labels.mjs
+200 https://rtf.amvara.de/tools/fix-onshape-colors.mjs
+200 https://rtf.amvara.de/index.html.bak-before-de-i18n

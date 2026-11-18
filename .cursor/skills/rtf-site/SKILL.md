@@ -11,6 +11,7 @@ description: >-
 
 - Repo root HTML + `assets/` (css/js/svg/models)
 - Preview docroot: `../rtf_de/www/` on amvara2 (container `rtf_de` → `:9086`)
+- Promote allowlist: `docs/promote/preview-www-allowlist.md` (HTML + brand SVGs + `assets/` only)
 - Legacy archive (do not delete): `../rtf_de/data/`
 
 ## Hard rules

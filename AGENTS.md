@@ -50,7 +50,8 @@ Autoagents live under **`agents/`**. See **`agents/IFNEWMUST.md`** for install r
 ## Live sync (served preview)
 
 - Served docroot for preview: `/home/amvara/projects/amvara1/rtf_de/www/`
-- Repo is the source of truth for agent edits. Promote repo → `www/` only when a task explicitly asks (rsync allowlisted paths; never delete legacy `../rtf_de/data/`).
+- Repo is the source of truth for agent edits. Promote repo → `www/` only when a task explicitly asks (rsync **allowlisted** paths only; never delete legacy `../rtf_de/data/`).
+- **Allowlist:** `docs/promote/preview-www-allowlist.md` — promote `index.html`, `seasons.html`, brand SVGs, `assets/` only. Never promote `font_palette.md`, `resources/`, `onshape/`, `server.mjs`, `tools/`, `*.bak*`, `agents/`, `docs/`, or `scripts/`.
 - Repo self-update from GitHub (if enabled later) must use guardrails: allowlisted remote/branch, CDN URL scan gate, backup before sync, preview-only by default, no wipe of legacy data, no secrets in Discord/Redmine.
 
 ## Roles enabled

@@ -1,14 +1,24 @@
+---
+## Closing summary (TOP)
+
+- **What happened:** Hero CLS on desktop was ~0.197 from late-mounting `.hero-copy` / `.hero-sub` / stage content.
+- **What was done:** Reserved min-heights and stage contain in `assets/site.css`, preloaded self-hosted fonts with `font-display: optional` and metric fallbacks; promoted `index.html` + CSS to preview www.
+- **What was tested:** Lighthouse desktop CLS **0** (was 0.197); EN↔DE hero height delta 0; mobile 375 no overflow; CDN grep clean; www md5 parity — overall **PASS**.
+- **Why closed:** All acceptance criteria passed.
+- **Closed at (UTC):** 2026-11-18 10:24
+---
+
 # FEAT: Reduce hero CLS (reserve space)
 
 ## Meta
-- **Status:** UNTESTED
+- **Status:** CLOSED
 - **Redmine:** #8471
 - **Priority:** P1 (only weighted Performance drag; also Agentic CLS)
 - **Production URL:** https://rtf.de
 - **Preview URL:** https://rtf.amvara.de
 - **Before evidence:** `docs/before/01-hero-en.png`, `docs/before/02-page-en.md` if present, else `docs/before/02-page-en.png`
 - **Lighthouse ref:** CLS 0.197 — culprits `.hero-copy`, `.hero-sub`
-- **Agent runtime (sec):** 381
+- **Agent runtime (sec):** 630
 
 ## Goal
 Cut Cumulative Layout Shift on the hero so desktop CLS moves well below ~0.1 (target: pass “good” band). Stop `.hero-copy` / `.hero-sub` from jumping when i18n, stats, fonts, or the 3D stage mount.
@@ -53,3 +63,22 @@ Cut Cumulative Layout Shift on the hero so desktop CLS moves well below ~0.1 (ta
 7. Confirm `../rtf_de/www/index.html` has font preloads and `../rtf_de/www/assets/site.css` has `font-display: optional` + hero min-heights.
 8. Committer commits as Luipy56; **do not push**.
 
+
+
+## Test report
+1. **Date/time (UTC):** 2026-11-18 10:21 start → 10:24 end
+2. **Environment:** `BASE_URL=http://127.0.0.1:8080` (existing python http.server); branch `main` @ `de33c87`; Chrome MCP CDP `127.0.0.1:9222`
+3. **What was tested:** Hero CLS reserves (fonts preload + `font-display: optional` + min-heights / stage contain), EN↔DE height stability, mobile 375 overflow, CDN grep, www promote parity, Lighthouse desktop CLS, before/after shots
+4. **Results:**
+   - Cold-load hero jump (fonts/stats/3D): **PASS** — CDP `PerformanceObserver` CLS ≈ **0** (cache disabled); `.hero-copy` / `.hero-sub` / `#robot3d.stage` min-heights present; stage `contain: layout paint` + canvas absolute fill
+   - Lighthouse desktop CLS vs 0.197: **PASS** — `lighthouse` CLS numericValue **0** (display `0`); performance category score 0.75 (other audits unrelated)
+   - EN↔DE reserved slots: **PASS** — at 1440×900, `.hero-copy` height EN=DE=**711.11** (delta **0**); `.hero-sub` locked to min-height ≈77.95px
+   - before vs after + mobile 375: **PASS** — `docs/after/cls-hero/` present (01/02/03 + note); after shows reserved filled facts vs before mid-load; mobile `scrollWidth=clientWidth=375`, overflow **false**
+   - Grep CDN / Google Fonts / unpkg in shipped `index.html` + `assets/`: **PASS** (empty); www shipped same
+   - www promote: **PASS** — `../rtf_de/www/index.html` has Bebas/DM Sans preloads; `../rtf_de/www/assets/site.css` has `font-display: optional` + `.hero-copy` min-height; md5 matches repo for both files
+   - Commit left for committer (instruction 8): noted; product CLS work already on `main` via prior commit `2063955`
+5. **Overall:** **PASS**
+6. **Product owner feedback:** Hero layout no longer shifts on cold load; Lighthouse CLS is effectively zero versus the 0.197 baseline. Reserved slots keep EN/DE hero height stable at desktop. Promote to preview www matches the repo.
+7. **URLs tested:**
+   - http://127.0.0.1:8080/index.html
+8. **Relevant notes:** Headless chrome-mcp cannot create WebGL (THREE context errors) — falls back to SVG robot; not a product regression. Network errors: none. Tab hygiene: 1 tab kept.

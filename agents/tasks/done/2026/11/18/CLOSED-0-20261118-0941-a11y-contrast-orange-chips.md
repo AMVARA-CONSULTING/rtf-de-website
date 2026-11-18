@@ -1,7 +1,17 @@
+---
+## Closing summary (TOP)
+
+- **What happened:** Orange lang-button and `.game-chip` text failed WCAG AA contrast (white on `#ff7003` at 2.77:1).
+- **What was done:** Kept Frox orange fill; switched chip/pressed-lang text to `var(--ink)` (`#111`) for ~6.81:1; promoted `assets/site.css` to preview www; saved after shots under `docs/after/a11y-contrast/`.
+- **What was tested:** Local preview + light theme — computed ink-on-accent, AA ratio, no CDN, www CSS parity; overall **PASS**.
+- **Why closed:** All acceptance criteria passed.
+- **Closed at (UTC):** 2026-11-18 10:14
+---
+
 # FEAT: Fix orange chip / lang-button contrast
 
 ## Meta
-- **Status:** UNTESTED
+- **Status:** CLOSED
 - **Redmine:** #8471
 - **Priority:** P1 (Accessibility weighted fail)
 - **Production URL:** https://rtf.de
@@ -9,7 +19,7 @@
 - **Before evidence:** `docs/before/01-hero-en.png`, `docs/before/02-page-en.png`
 - **After evidence:** `docs/after/a11y-contrast/01-hero-en.png`, `docs/after/a11y-contrast/02-game-chips-en.png`
 - **Lighthouse ref:** `color-contrast` — white on `#ff7003` ratio 2.77 (need ≥ 4.5)
-- **Agent runtime (sec):** 154
+- **Agent runtime (sec):** 302
 
 ## Goal
 Raise contrast on small orange UI chips so WCAG AA (4.5:1) passes for:
@@ -57,3 +67,23 @@ Keep the Frox orange brand recognizable without external fonts/CDN.
 ## Acceptance
 - Lighthouse `color-contrast` PASS for lang button + `.game-chip`.
 - Visual parity aside from intentional contrast tweak; preview promoted; local commit.
+
+## Test report
+1. **Date/time (UTC):** 2026-11-18 10:12–10:13 UTC
+2. **Environment:** `BASE_URL=http://127.0.0.1:8080` (python http.server already up); branch `main` @ `2063955`; Chrome MCP CDP `127.0.0.1:9222`
+3. **What was tested:** Orange chip / active lang-button contrast (`#111` on `#FF7003`), light-theme stability, no CDN, preview www CSS parity, after-shot presence.
+4. **Results:**
+   - Active `.lang button[aria-pressed="true"]` color `rgb(17,17,17)` / bg `rgb(255,112,3)` — **PASS**
+   - `.season-mark .game-chip` same computed colors — **PASS**
+   - Contrast `#111111` on `#FF7003` = **6.81:1** (≥ 4.5 AA) — **PASS** (replaces failed white-on-accent 2.77:1)
+   - Light theme (`#themeBtn`): same ink-on-accent computed styles — **PASS**
+   - Brand fill remains Frox orange `#FF7003`; chips visually readable (screenshot Results section dark + light) — **PASS**
+   - Grep: no `cdn.jsdelivr` / `fonts.googleapis` / `fonts.gstatic` in `assets/site.css` / `index.html` — **PASS**
+   - `../rtf_de/www/assets/site.css` matches repo; `color: var(--ink)` on pressed lang + `.game-chip` — **PASS**
+   - After shots present & tracked: `docs/after/a11y-contrast/01-hero-en.png`, `02-game-chips-en.png`; CSS already in `2063955` — **PASS**
+5. **Overall:** **PASS**
+6. **Product owner feedback:** Active EN control and season game chips now use near-black on Frox orange and clear AA contrast in both themes. Preview www CSS is aligned with the repo; leave commit/push to the committer role if any task-file housekeeping remains.
+7. **URLs tested:**
+   - `http://127.0.0.1:8080/index.html` (dark default)
+   - same URL after theme toggle to light
+8. **Relevant notes:** Console showed THREE.WebGLRenderer context failures (headless/no GPU) — unrelated to contrast. No network errors. Tab hygiene: single tab kept.

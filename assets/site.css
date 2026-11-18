@@ -2,12 +2,31 @@
    Palette: #FF7003 accent · #D95400 deep orange · #EAEAEA cloud · #C0C0C0 silver · #111111 ink
    Dark is the default theme; light overrides via html[data-theme="light"]. */
 
-/* Self-hosted OFL fonts (see assets/fonts/OFL-*.txt) */
+/* Self-hosted OFL fonts (see assets/fonts/OFL-*.txt).
+   font-display: optional + <link rel=preload> avoids late font-swap CLS on
+   .hero-copy / .hero-sub (Lighthouse culprits). Metric-matched local fallbacks
+   keep layout stable during the short optional block window. */
+@font-face {
+  font-family: "Bebas Neue Fallback";
+  src: local("Arial Narrow"), local("Arial");
+  size-adjust: 100%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "DM Sans Fallback";
+  src: local("Arial"), local("Helvetica");
+  size-adjust: 100%;
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: "Bebas Neue";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/bebas-neue-latin-ext-400-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -15,7 +34,7 @@
   font-family: "Bebas Neue";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/bebas-neue-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -23,7 +42,7 @@
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/dm-sans-latin-ext-400-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -31,7 +50,7 @@
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/dm-sans-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -39,7 +58,7 @@
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/dm-sans-latin-ext-500-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -47,7 +66,7 @@
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 500;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/dm-sans-latin-500-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -55,7 +74,7 @@
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/dm-sans-latin-ext-700-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
@@ -63,7 +82,7 @@
   font-family: "DM Sans";
   font-style: normal;
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
   src: url("fonts/dm-sans-latin-700-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -75,8 +94,8 @@
   --silver: #C0C0C0;
   --ink: #111111;
 
-  --font-display: "Bebas Neue", system-ui, sans-serif;
-  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bebas Neue", "Bebas Neue Fallback", system-ui, sans-serif;
+  --font-body: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --maxw: 1180px;
   --radius: 14px;
@@ -285,7 +304,8 @@ html[data-theme="light"] .icon-btn .moon { display: none; }
   transition: background var(--ease), color var(--ease);
 }
 
-.lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+/* AA: ink on accent (~6.8:1); white on #FF7003 fails ~2.77 */
+.lang button[aria-pressed="true"] { background: var(--accent); color: var(--ink); }
 
 .menu-btn {
   display: none;
@@ -315,7 +335,11 @@ html[data-theme="light"] .icon-btn .moon { display: none; }
   padding-left: max(var(--pad-x), calc((100% - var(--maxw)) / 2 + var(--pad-x)));
 }
 
-.hero-copy { padding-right: clamp(0px, 2vw, 24px); }
+/* Reserve stable hero copy height before fonts / stats / i18n settle (CLS). */
+.hero-copy {
+  padding-right: clamp(0px, 2vw, 24px);
+  min-height: clamp(28rem, 52vh, 34rem);
+}
 
 .eyebrow {
   display: inline-flex;
@@ -327,6 +351,7 @@ html[data-theme="light"] .icon-btn .moon { display: none; }
   text-transform: uppercase;
   color: var(--accent);
   margin: 0 0 18px;
+  min-height: 1.1em;
 }
 
 .eyebrow::before {
@@ -344,6 +369,8 @@ h1, h2, h3 { margin: 0; }
   letter-spacing: 0.015em;
   text-transform: uppercase;
   margin-bottom: 22px;
+  /* Two display lines + frox mark; em tracks the clamp() size. */
+  min-height: 1.9em;
 }
 
 .hero h1 .accent { color: var(--accent); }
@@ -351,18 +378,22 @@ h1, h2, h3 { margin: 0; }
 .hero h1 .hero-frox {
   display: inline-block;
   width: 0.86em;
-  height: auto;
+  height: 0.86em;
   margin-left: 0.14em;
   vertical-align: -0.06em;
   pointer-events: none;
   user-select: none;
+  object-fit: contain;
 }
 
 .hero-sub {
   font-size: 1.12rem;
+  line-height: 1.45;
   color: var(--text-soft);
   max-width: 46ch;
   margin: 0 0 30px;
+  /* Room for EN/DE wrap (2–3 lines) so late i18n cannot grow the block. */
+  min-height: calc(1.12rem * 1.45 * 3);
 }
 
 .hero-facts {
@@ -371,6 +402,12 @@ h1, h2, h3 { margin: 0; }
   flex-wrap: wrap;
   border-top: 1px solid var(--line);
   padding-top: 22px;
+  min-height: 11.25rem;
+}
+
+.fact {
+  flex: 0 1 auto;
+  min-width: 6.75rem;
 }
 
 .fact .value {
@@ -379,15 +416,20 @@ h1, h2, h3 { margin: 0; }
   line-height: 1;
   letter-spacing: 0.02em;
   color: var(--text);
+  min-height: 1.9rem;
+  min-width: 4.5ch;
+  font-variant-numeric: tabular-nums;
 }
 
 .fact .label {
   margin-top: 6px;
   font-size: 0.72rem;
+  line-height: 1.35;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--text-soft);
+  min-height: calc(0.72rem * 1.35 * 3);
 }
 
 .rotate-hint {
@@ -489,13 +531,16 @@ h1, h2, h3 { margin: 0; }
 
 .stage {
   position: relative;
+  /* Fixed panel box before WebGL mounts; canvas fills absolutely (no CLS). */
   height: clamp(420px, 60vw, 620px);
+  min-height: clamp(420px, 60vw, 620px);
   min-width: 0;
   background: var(--stage-bg);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow);
+  contain: layout paint;
   /* The .stage panel background follows the page theme so the
      WebGL renderer's plastic robot reads correctly in both light
      and dark modes. */
@@ -506,6 +551,7 @@ h1, h2, h3 { margin: 0; }
   inset: 0;
   width: 100% !important;
   height: 100% !important;
+  display: block;
   cursor: grab;
   touch-action: none;
 }
@@ -644,8 +690,14 @@ h1, h2, h3 { margin: 0; }
     padding-left: var(--pad-x);
     gap: 30px;
   }
-  .hero-copy { padding-right: 0; }
-  .stage { height: clamp(320px, 70vw, 460px); }
+  .hero-copy {
+    padding-right: 0;
+    min-height: 0; /* stack: let content define height; sub/facts still reserved */
+  }
+  .stage {
+    height: clamp(320px, 70vw, 460px);
+    min-height: clamp(320px, 70vw, 460px);
+  }
 }
 
 /* ---------- Sections ---------- */
@@ -1054,7 +1106,7 @@ html[data-theme="dark"] .role-badge b { color: var(--accent); }
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--ink);
   background: var(--accent);
   border-radius: 999px;
   padding: 5px 12px;

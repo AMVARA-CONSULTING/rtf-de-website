@@ -1,0 +1,106 @@
+### GET /assets/fonts/bebas-neue-latin-400-normal.woff2
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:46 GMT
+last-modified: Tue, 17 Nov 2026 23:18:31 GMT
+etag: "35fc-660811cdcc09e"
+accept-ranges: bytes
+content-length: 13820
+content-type: font/woff2
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: public, max-age=31536000, immutable
+access-control-allow-origin: *
+
+
+### GET /assets/vendor/three/build/three.module.js
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:46 GMT
+last-modified: Tue, 17 Nov 2026 23:20:58 GMT
+etag: "136c8c-6608125a32b04"
+accept-ranges: bytes
+content-length: 1272972
+vary: Accept-Encoding
+content-type: text/javascript
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: public, max-age=31536000, immutable
+access-control-allow-origin: *
+
+
+### GET /assets/site.css
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:47 GMT
+last-modified: Wed, 18 Nov 2026 09:53:33 GMT
+etag: "9796-66089fbec2838"
+accept-ranges: bytes
+content-length: 38806
+vary: Accept-Encoding
+content-type: text/css
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: public, max-age=604800
+access-control-allow-origin: *
+
+
+### GET /frox-logo.svg
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:47 GMT
+last-modified: Tue, 17 Nov 2026 18:57:31 GMT
+etag: "4757-6607d776d0646"
+accept-ranges: bytes
+content-length: 18263
+content-type: image/svg+xml
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: public, max-age=604800
+access-control-allow-origin: *
+
+
+### GET /
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:47 GMT
+last-modified: Wed, 18 Nov 2026 09:52:44 GMT
+etag: "d413-66089f8f76aec"
+accept-ranges: bytes
+content-length: 54291
+vary: Accept-Encoding
+content-type: text/html
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: no-cache
+access-control-allow-origin: *
+
+
+### GET /index.html
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:47 GMT
+last-modified: Wed, 18 Nov 2026 09:52:44 GMT
+etag: "d413-66089f8f76aec"
+accept-ranges: bytes
+content-length: 54291
+vary: Accept-Encoding
+content-type: text/html
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: no-cache
+access-control-allow-origin: *
+
+
+### GET /assets/data/ftcscout-stats.json
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:47 GMT
+last-modified: Tue, 17 Nov 2026 23:26:02 GMT
+etag: "292e-6608137bc7ee0"
+accept-ranges: bytes
+content-length: 10542
+content-type: application/json
+content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'
+cache-control: public, max-age=300
+access-control-allow-origin: *
+
+
+### GET https://amvara.de/ (isolation — no RTF Cache-Control)
+HTTP/2 200 
+date: Wed, 18 Nov 2026 09:58:47 GMT
+content-type: text/html
+content-length: 60689
+last-modified: Mon, 26 Oct 2026 11:04:54 GMT
+vary: Accept-Encoding
+etag: "6adf33d6-ed11"
+accept-ranges: bytes
+access-control-allow-origin: *
+

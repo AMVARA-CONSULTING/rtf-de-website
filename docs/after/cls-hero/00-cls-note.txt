@@ -1,0 +1,19 @@
+CLS hero reserve — local measurement (2026-11-18)
+
+Method: Chrome CDP PerformanceObserver (layout-shift), cache disabled,
+hard navigate to http://127.0.0.1:8080/index.html @ 1440×900.
+
+After change:
+  CLS ≈ 0.0001 (residual: tiny .fact text update when snapshot fills ranks)
+  Before Lighthouse ref on preview: CLS 0.197 (culprits .hero-copy, .hero-sub)
+
+Fixes applied:
+  - preload Bebas Neue + DM Sans (latin 400/700) self-hosted woff2
+  - font-display: optional + metric-matched local fallbacks
+  - min-height reserves on .hero-copy / .hero-sub / .hero h1 / .hero-facts / .fact slots
+  - #robot3d .stage min-height + contain; canvas absolute fill
+  - EN↔DE toggle: hero-copy height delta 0 at reserved sizes
+  - mobile 375: no horizontal overflow
+
+Shots: 01-hero-en.png, 02-page-en.png, 03-hero-mobile-375.png
+Promoted: index.html + assets/site.css → ../rtf_de/www/ (rsync, no deletes)

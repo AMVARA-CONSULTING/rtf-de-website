@@ -15,12 +15,17 @@
   <meta property="og:description" content="FIRST Tech Challenge team from Germany. Robots, results, and the people behind them.">
   <meta property="og:image" content="https://rtf.de/og-image.svg">
 
+  <!-- Critical self-hosted fonts: preload so first paint prefers them (CLS). -->
+  <link rel="preload" href="assets/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/dm-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+
   <link rel="stylesheet" href="assets/site.css">
 
   <script type="importmap">
     {
       "imports": {
-        "three": "./assets/vendor/three/build/three.module.js",
+        "three": "./assets/vendor/three/build/three.module.min.js",
         "three/addons/": "./assets/vendor/three/examples/jsm/"
       }
     }
@@ -110,7 +115,7 @@
                replaces the placeholder automatically. To render any Onshape link
                live, deploy onshape/worker.js and set data-onshape-proxy to its URL.
                See onshape/README.md. -->
-          <div class="stage" id="robot3d" data-model="assets/models/bot.glb" data-onshape-proxy="" aria-label="Interactive 3D model of our robot">
+          <div class="stage" id="robot3d" role="img" data-model="assets/models/bot.glb" data-onshape-proxy="" aria-label="Interactive 3D model of our robot">
             <div class="stage-fallback" aria-hidden="true">
               <svg viewBox="0 0 260 220" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="60" y="120" width="140" height="34" rx="6"/>

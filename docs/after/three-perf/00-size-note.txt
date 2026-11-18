@@ -1,0 +1,6 @@
+three@0.160.0 self-hosted
+before: assets/vendor/three/build/three.module.js = 1272972 bytes (importmap target)
+after:  assets/vendor/three/build/three.module.min.js = 670681 bytes (importmap target)
+defer: double rAF + requestIdleCallback(timeout 1800) + IntersectionObserver before dynamic import
+CDP sample (:8080): three.module.min.js startTime≈248ms, encodedBodySize=670681, no CDN
+WebGL unavailable in agent Chrome → SVG fallback (parity with prior self-host evidence)

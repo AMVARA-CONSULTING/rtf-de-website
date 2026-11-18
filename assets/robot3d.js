@@ -1,11 +1,10 @@
 /* RTF — live 3D robot hero.
  *
- * Loads self-hosted Three.js (assets/vendor/three, pinned 0.160.0) and renders
- * the robot inside the .stage panel. The renderer canvas is sized to exactly
- * fill the stage so no content can spill out of the panel; the panel
- * background is set from the page theme so it matches in both light and dark
- * modes. If the vendor modules or WebGL are unavailable, the static SVG
- * fallback already in the DOM stays visible.
+ * Loads self-hosted Three.js (assets/vendor/three, pinned 0.160.0, min build via
+ * importmap) and renders the robot inside the .stage panel. Dynamic import is
+ * deferred until after first paint (idle + near-viewport). The renderer canvas
+ * fills the stage; theme colors the panel. If vendor modules or WebGL are
+ * unavailable, the static SVG fallback already in the DOM stays visible.
  *
  * Model sources, in priority order:
  *   1. ?onshape=<document link>  exported on the fly by the Onshape proxy
@@ -616,10 +615,7 @@
     });
   }
 
-  function init() {
-    var stage = document.getElementById("robot3d");
-    if (!stage) return;
-
+  function loadThree(stage) {
     Promise.all([
       import("three"),
       import("three/addons/loaders/GLTFLoader.js"),
@@ -634,9 +630,59 @@
     });
   }
 
+  /** After first paint: idle (or timeout), then near-viewport, then dynamic import. */
+  function scheduleBoot() {
+    var stage = document.getElementById("robot3d");
+    if (!stage) return;
+
+    var started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      loadThree(stage);
+    }
+
+    function whenNearViewport(cb) {
+      if (typeof IntersectionObserver !== "function") {
+        cb();
+        return;
+      }
+      var io = new IntersectionObserver(
+        function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              io.disconnect();
+              cb();
+              return;
+            }
+          }
+        },
+        { rootMargin: "120px 0px", threshold: 0 }
+      );
+      io.observe(stage);
+    }
+
+    function whenIdle(cb) {
+      if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(function () { cb(); }, { timeout: 1800 });
+      } else {
+        setTimeout(cb, 1);
+      }
+    }
+
+    // Double rAF ≈ after first paint; SVG fallback stays visible until then.
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        whenIdle(function () {
+          whenNearViewport(start);
+        });
+      });
+    });
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", scheduleBoot);
   } else {
-    init();
+    scheduleBoot();
   }
 })();

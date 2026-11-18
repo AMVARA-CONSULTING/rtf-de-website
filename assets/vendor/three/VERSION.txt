@@ -1,3 +1,5 @@
-three@0.160.0 (npm)
+three@0.160.0 (npm / mrdoob/three.js r160)
 Source: https://registry.npmjs.org/three/-/three-0.160.0.tgz
-Vendored subset: build/three.module.js + examples/jsm loaders/environments/utils/libs used by robot3d.js
+Min build: build/three.module.min.js (from r160 release; importmap target)
+Also kept: build/three.module.js (unminified reference)
+Vendored subset: examples/jsm loaders/environments/utils/libs used by robot3d.js

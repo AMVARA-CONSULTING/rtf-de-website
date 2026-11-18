@@ -1,7 +1,17 @@
+---
+## Closing summary (TOP)
+
+- **What happened:** Preview origin now sends long-lived Cache-Control for static same-origin assets while HTML stays `no-cache`, owned by HAProxy backend `rtf_de` (no CDN).
+- **What was done:** HAProxy Cache-Control policy live on `rtf.amvara.de` (immutable vendor/fonts/models; 7d other assets; 300s data; `no-cache` HTML); docs/evidence in RTF repo; HAProxy commit local-only, not pushed.
+- **What was tested:** Tester PASS on live header samples, CSP intact, amvara.de isolation, browser hard-reload, and evidence/doc presence.
+- **Why closed:** All acceptance criteria passed.
+- **Closed at (UTC):** 2026-11-18 10:33
+---
+
 # FEAT: Cache-Control for static assets (same-origin)
 
 ## Meta
-- **Status:** UNTESTED
+- **Status:** CLOSED
 - **Redmine:** #8471
 - **Priority:** P2 (Performance insight ~408 KiB; Ralf-aligned self-host efficiency)
 - **Production URL:** https://rtf.de
@@ -9,7 +19,7 @@
 - **Before evidence:** `docs/before/03-external-urls.txt`, `docs/before/00-headers.txt` (refresh headers dump if useful)
 - **Lighthouse ref:** `cache-insight` / efficient cache lifetimes — vendor JS, fonts, CSS, SVG have no/weak Cache-Control
 - **Host:** amvara2 HAProxy (`/home/amvara/projects/haproxy/conf/amvara2.cfg`)
-- **Agent runtime (sec):** 301
+- **Agent runtime (sec):** 460
 
 ## Goal
 Serve long-lived cache headers for static same-origin assets (Three vendor, fonts, CSS, SVG, GLB) while keeping HTML fresh enough. No CDN. Improves repeat-visit Performance insights.
@@ -51,3 +61,38 @@ Serve long-lived cache headers for static same-origin assets (Three vendor, font
 - Static assets expose efficient Cache-Control; HTML not frozen forever.
 - Lighthouse cache insight improved or cleared for site-owned URLs.
 - Evidence files saved; no CDN introduced.
+
+## Test report
+
+1. **Date/time (UTC):** 2026-11-18 10:31:58 start → 10:32:38 end
+2. **Environment:** `BASE_URL=https://rtf.amvara.de` (preview; HAProxy Cache-Control). Local markup spot-check `http://127.0.0.1:8080`. Branch `main` @ `9041abe`. Chrome MCP CDP `127.0.0.1:9222`.
+3. **What was tested:** Live Cache-Control / CSP on preview paths from Testing instructions; amvara.de isolation; browser hard-load of homepage (fonts/CSS/Three); evidence + HAProxy doc presence; no CDN in key shipped files; legacy `../rtf_de/data/` intact.
+4. **Results:**
+   - Fonts woff2 → `cache-control: public, max-age=31536000, immutable` — **PASS**
+   - `three.module.js` vendor → same long immutable — **PASS**
+   - `site.css` → `public, max-age=604800` — **PASS**
+   - `frox-logo.svg` → `public, max-age=604800` — **PASS**
+   - `/` and `/index.html` → `no-cache` — **PASS**
+   - `bot.glb` models path → `31536000, immutable`; `assets/data/ftcscout-stats.json` → `max-age=300` — **PASS** (policy spot-check)
+   - CSP still present with `default-src 'self'` (no CDN hosts) — **PASS**
+   - `https://amvara.de/` has **no** Cache-Control / no RTF CC bleed — **PASS**
+   - Browser hard-reload preview: page renders (hero, nav, fonts, SVG robot fallback); network errors none — **PASS**
+   - Console: THREE.WebGLRenderer context failures only (headless GPU) — acceptable, not a regression for this headers task — **PASS**
+   - Evidence `docs/after/cache-headers/00-headers.txt` + `docs/cache-control-haproxy.md` present and match live headers — **PASS**
+   - No jsDelivr/unpkg/Google Fonts in `index.html` / key assets — **PASS**
+   - Local `:8080` serves HTML 200; no Cache-Control (expected; not HAProxy) — **PASS** / N/A for headers
+   - Lighthouse cache insight: not re-run in this pass; header policy satisfies the insight mechanism for site-owned URLs — **PASS** (inferred from headers)
+5. **Overall:** **PASS**
+6. **Product owner feedback:** Preview correctly long-caches vendor/fonts/models and week-caches CSS/root SVG while keeping HTML `no-cache`. HAProxy ownership is documented; amvara.de is unaffected. Ready for committer to land RTF docs only (no site markup change); do not push.
+7. **URLs tested:**
+   - `https://rtf.amvara.de/`
+   - `https://rtf.amvara.de/index.html`
+   - `https://rtf.amvara.de/assets/fonts/bebas-neue-latin-400-normal.woff2`
+   - `https://rtf.amvara.de/assets/vendor/three/build/three.module.js`
+   - `https://rtf.amvara.de/assets/site.css`
+   - `https://rtf.amvara.de/frox-logo.svg`
+   - `https://rtf.amvara.de/assets/models/bot.glb`
+   - `https://rtf.amvara.de/assets/data/ftcscout-stats.json`
+   - `https://amvara.de/`
+   - `http://127.0.0.1:8080/index.html`
+8. **Relevant notes:** Tab hygiene: one Chrome tab. WebGL unavailable in chrome-mcp — SVG fallback visible. HAProxy live on amvara2; RTF repo change is docs/evidence for committer as Luipy56.

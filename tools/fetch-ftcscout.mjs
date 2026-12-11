@@ -4,9 +4,9 @@
  *
  *   node tools/fetch-ftcscout.mjs
  *
- * The website never calls api.ftcscout.org at runtime (CSP connect-src 'self'):
- * it reads the same-origin snapshot this script writes. Run the script after
- * events, awards or seasons change, then commit the JSON.
+ * The website reads this snapshot first and then refreshes the live values from
+ * api.ftcscout.org/graphql. Run the script to update everything the live query
+ * does not cover (older records, event high scores), then commit the JSON.
  *
  * Per team and season the snapshot holds:
  *   quick   – quickStats (OPR value + world rank) for US/auto/teleop/endgame
@@ -86,7 +86,7 @@ function eventMatchesQuery(season, code) {
   return `{
     eventByCode(season: ${season}, code: ${JSON.stringify(code)}) {
       matches {
-        matchNum tournamentLevel series
+        matchNum tournamentLevel series hasBeenPlayed
         teams { team { number } alliance }
         scores { ...on MatchScores${season} { red { totalPointsNp } blue { totalPointsNp } } }
       }
@@ -136,9 +136,14 @@ function recordOf(matches) {
   };
 }
 
-/** Max NP of every alliance at the event + the team's own best NP there. */
-function highScoreOf(eventMatches, team) {
-  if (!Array.isArray(eventMatches) || !eventMatches.length) return null;
+/**
+ * How often we played at an event + our best NP there.
+ * played counts only matches of ours with entered NP scores, so an event with
+ * no points from us (as if we never took part) gives played = 0.
+ */
+function usageOf(eventMatches, team) {
+  const result = { played: 0, wins: 0, losses: 0, ties: 0, highScore: null };
+  if (!Array.isArray(eventMatches) || !eventMatches.length) return result;
   let eventMax = null;
   let eventMaxCount = 0;
   let oursBest = null;
@@ -153,21 +158,67 @@ function highScoreOf(eventMatches, team) {
       else if (v === eventMax) eventMaxCount++;
     }
     const mine = (m.teams || []).find((t) => t && t.team && t.team.number === team);
-    if (!mine) continue;
+    if (!mine || !m.hasBeenPlayed) continue;
     const own = mine.alliance === "Red" ? red : blue;
     if (own == null) continue;
+    result.played++;
+    if (own > (mine.alliance === "Red" ? blue : red)) result.wins++;
+    else if (own < (mine.alliance === "Red" ? blue : red)) result.losses++;
+    else result.ties++;
     if (oursBest == null || own > oursBest.value) {
       oursBest = { value: own, matchNum: m.matchNum, level: m.tournamentLevel, series: m.series };
     }
   }
-  if (eventMax == null || oursBest == null) return null;
-  if (oursBest.value < eventMax) return null;
-  return {
-    value: oursBest.value,
-    matchNum: oursBest.matchNum,
-    level: oursBest.level,
-    shared: eventMaxCount > 1
-  };
+  if (eventMax != null && oursBest != null && oursBest.value >= eventMax) {
+    result.highScore = {
+      value: oursBest.value,
+      matchNum: oursBest.matchNum,
+      level: oursBest.level,
+      shared: eventMaxCount > 1
+    };
+  }
+  return result;
+}
+
+/**
+ * Fold one event into another (division into its parent event) and after that
+ * drop events where we have no matches with scores and no awards at all.
+ */
+function mergeAndFilter(events) {
+  const byDay = new Map();
+  for (const ev of events) {
+    const key = ev.start || "cod:" + ev.code;
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(ev);
+  }
+
+  const out = [];
+  for (const list of byDay.values()) {
+    list.sort((a, b) => a.name.length - b.name.length);
+    const kept = [];
+    for (const ev of list) {
+      const own = ev.name.toLowerCase().replace(/\s+/g, " ").trim();
+      const parent = kept.find((p) => {
+        const base = p.name.toLowerCase().replace(/\s+/g, " ").trim();
+        return own !== base && own.indexOf(base) === 0;
+      });
+      if (parent) {
+        parent.awards = parent.awards.concat(ev.awards);
+        parent.played = (parent.played || 0) + (ev.played || 0);
+        parent.wins = (parent.wins || 0) + (ev.wins || 0);
+        parent.losses = (parent.losses || 0) + (ev.losses || 0);
+        parent.ties = (parent.ties || 0) + (ev.ties || 0);
+        if (!parent.highScore) parent.highScore = ev.highScore;
+        continue;
+      }
+      kept.push(ev);
+    }
+    out.push(...kept);
+  }
+
+  return out
+    .filter((ev) => (ev.played || 0) > 0 || ev.awards.length > 0)
+    .sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
 }
 
 function sanitizeAward(a) {
@@ -228,36 +279,22 @@ async function seasonsFor(team, seasons) {
     for (const ev of events) {
       try {
         const em = await gql(eventMatchesQuery(season, ev.code));
-        ev.highScore = highScoreOf(em && em.eventByCode && em.eventByCode.matches, team);
-        const ours = (em && em.eventByCode && em.eventByCode.matches || []).some((m) =>
-          (m.teams || []).some((t) => t && t.team && t.team.number === team));
-        ev.played = ours;
+        const usage = usageOf(em && em.eventByCode && em.eventByCode.matches, team);
+        ev.highScore = usage.highScore;
+        ev.played = usage.played;
+        ev.wins = usage.wins;
+        ev.losses = usage.losses;
+        ev.ties = usage.ties;
       } catch (err) {
         console.warn(`  ! ${season} ${ev.code}: ${err.message}`);
-        ev.played = false;
+        ev.played = 0;
       }
       await sleep(120);
     }
 
-    // Keep events we attended (matches or awards); drop empty future listings.
-    const kept = events.filter((e) => e.played || e.awards.length || (e.highScore && e.highScore.value != null));
-
-    // A division event (e.g. NLCMPOCK1) repeats its parent (NLCMP): fold the
-    // division's awards/high score into the parent so the rail lists it once.
-    const merged = [];
-    for (const ev of kept) {
-      if (ev.divisionCode) {
-        const parent = kept.find((p) => p !== ev && p.start === ev.start && !p.divisionCode &&
-          ev.code.length > p.code.length && ev.code.indexOf(p.code) === 0);
-        if (parent) {
-          parent.awards = parent.awards.concat(ev.awards);
-          if (!parent.highScore) parent.highScore = ev.highScore;
-          continue;
-        }
-      }
-      merged.push(ev);
-    }
-    merged.sort((a, b) => String(a.start || "").localeCompare(String(b.start || "")));
+    // Merge parent/division duplicates, then drop events we did not play
+    // (no NP scores from us) and that hold no awards for us.
+    const merged = mergeAndFilter(events);
 
     out[season] = {
       season,
@@ -272,6 +309,10 @@ async function seasonsFor(team, seasons) {
         state: e.state,
         country: e.country,
         awards: e.awards,
+        matches: e.played || 0,
+        wins: e.wins || 0,
+        losses: e.losses || 0,
+        ties: e.ties || 0,
         highScore: e.highScore
       }))
     };

@@ -1,21 +1,24 @@
-/* RTF — team statistics from FTCScout (https://ftcscout.org).
+/* RTF — team results and statistics from FTCScout (https://ftcscout.org).
  *
- * The browser never calls api.ftcscout.org (CSP connect-src 'self'): all data
- * comes from the same-origin snapshot assets/data/ftcscout-stats.json, which
- * tools/fetch-ftcscout.mjs refreshes. Run that script after events or awards
- * change, then commit the JSON.
+ * Live: GraphQL https://api.ftcscout.org/graphql (public, CORS-enabled) fills
+ * quickStats, records, events and awards on every page load.
+ * Fallback: the same-origin snapshot assets/data/ftcscout-stats.json, which
+ * tools/fetch-ftcscout.mjs refreshes. The snapshot also stays the source of
+ * the per-event high score, because that needs one request per event.
+ * CSP connect-src must allow https://api.ftcscout.org and 'self'.
  *
  * Snapshot shape (per team, per season):
  *   quick  – quickStats (OPR value + world rank)
  *   record – wins / losses / ties / winrate
  *   events – attended events with every award and an "event high score" flag
  *
- * Renders (textContent only; never innerHTML from snapshot data):
+ * Renders (textContent only; never innerHTML from FTCScout data):
  *   Hero facts, stat cards, results rail, every [data-rtf-stats] block.
  */
 (function () {
   "use strict";
 
+  var API = "https://api.ftcscout.org/graphql";
   var SNAPSHOT = "assets/data/ftcscout-stats.json";
   var PAST_TEAM = 20092;
   var CURRENT_TEAM = 37548;
@@ -59,13 +62,13 @@
       highscore: "Event high score",
       place: "place",
       shared: "shared",
-      unavailable: "Results unavailable — the FTCScout snapshot did not load"
+      unavailable: "Results unavailable — live FTCScout data and the snapshot did not load"
     },
     de: {
       highscore: "Event-Highscore",
       place: "Platz",
       shared: "geteilt",
-      unavailable: "Ergebnisse nicht verfügbar — FTCScout-Snapshot nicht geladen"
+      unavailable: "Ergebnisse nicht verfügbar — FTCScout-Daten und Snapshot nicht geladen"
     }
   };
 
@@ -93,6 +96,43 @@
       { name: "Oberkochen Unofficial" }
     ]
   };
+
+  /* ---------- live query ---------- */
+
+  var QUICK_FIELDS = "season count tot { value rank } auto { value rank } dc { value rank } eg { value rank }";
+
+  function teamQuery(seasons, matchesSeason) {
+    var lines = ["    awards { season type placement divisionName event { code } }"];
+    seasons.forEach(function (season) {
+      lines.push("    q" + season + ": quickStats(season: " + season + ") { " + QUICK_FIELDS + " }");
+      lines.push("    e" + season + ": events(season: " + season + ") { event { code name start location { city } } }");
+    });
+    lines.push("    m" + matchesSeason + ": matches(season: " + matchesSeason + ") {");
+    lines.push("      alliance");
+    lines.push("      match { hasBeenPlayed event { code } scores { ...on MatchScores" + matchesSeason +
+      " { red { totalPointsNp } blue { totalPointsNp } } } }");
+    lines.push("    }");
+    return lines.join("\n");
+  }
+
+  /* One request: both teams, every season we show, plus the latest matches. */
+  /* One request per team: FTCScout returns empty 2026 scores when both teams
+     are asked in the same query, so they stay separate. */
+  var QUERY_PAST = [
+    "{",
+    "  past: teamByNumber(number: " + PAST_TEAM + ") {",
+    teamQuery(PAST_SEASONS, 2025),
+    "  }",
+    "}"
+  ].join("\n");
+
+  var QUERY_CURRENT = [
+    "{",
+    "  current: teamByNumber(number: " + CURRENT_TEAM + ") {",
+    teamQuery([CURRENT_SEASON], CURRENT_SEASON),
+    "  }",
+    "}"
+  ].join("\n");
 
   /* ---------- helpers ---------- */
 
@@ -150,11 +190,54 @@
         name: e.name,
         start: typeof e.start === "string" ? e.start : null,
         city: typeof e.city === "string" ? e.city : null,
+        matches: isNum(e.matches) ? e.matches : 0,
+        wins: isNum(e.wins) ? e.wins : 0,
+        losses: isNum(e.losses) ? e.losses : 0,
+        ties: isNum(e.ties) ? e.ties : 0,
         awards: Array.isArray(e.awards) ? e.awards.map(sanitizeAward).filter(Boolean) : [],
         highScore: sanitizeHighScore(e.highScore)
       });
     });
-    return out;
+    return dedupeEvents(out);
+  }
+
+  /* Snapshot guard: fold a "… – Division" entry into its parent event and hide
+     events where we played no match with a score and won no award. */
+  function dedupeEvents(events) {
+    var byDay = {};
+    events.forEach(function (ev) {
+      var key = ev.start || "_" + ev.code;
+      (byDay[key] = byDay[key] || []).push(ev);
+    });
+
+    var out = [];
+    Object.keys(byDay).forEach(function (key) {
+      var list = byDay[key].slice().sort(function (a, b) { return a.name.length - b.name.length; });
+      var kept = [];
+      list.forEach(function (ev) {
+        var own = ev.name.toLowerCase().replace(/\s+/g, " ").trim();
+        var parent = null;
+        kept.forEach(function (p) {
+          var base = p.name.toLowerCase().replace(/\s+/g, " ").trim();
+          if (!parent && own !== base && own.indexOf(base) === 0) parent = p;
+        });
+        if (parent) {
+          parent.awards = parent.awards.concat(ev.awards);
+          parent.matches += ev.matches;
+          parent.wins += ev.wins;
+          parent.losses += ev.losses;
+          parent.ties += ev.ties;
+          if (!parent.highScore) parent.highScore = ev.highScore;
+          return;
+        }
+        kept.push(ev);
+      });
+      out = out.concat(kept);
+    });
+
+    return out.filter(function (ev) {
+      return ev.matches == null || ev.matches > 0 || ev.awards.length > 0 || !!MANUAL_AWARDS[ev.code];
+    });
   }
 
   function sanitizeSeason(raw, season) {
@@ -213,24 +296,30 @@
 
   /* ---------- model ---------- */
 
-  function buildModel(snap) {
+  function snapshotSeasons(snap) {
     if (!snap || typeof snap !== "object") return null;
     var src = snap.data && typeof snap.data === "object" ? snap.data : null;
     if (!src) return null;
 
     var seasons = {};
     ["past", "current"].forEach(function (key) {
-      var part = src[key];
-      var list = part && part.seasons;
+      var list = src[key] && src[key].seasons;
       if (!list || typeof list !== "object") return;
       Object.keys(list).forEach(function (k) {
         var season = parseInt(k, 10);
-        if (!isNum(season)) return;
-        seasons[season] = sanitizeSeason(list[k], season);
+        if (isNum(season)) seasons[season] = sanitizeSeason(list[k], season);
       });
     });
-    if (!Object.keys(seasons).length) return null;
+    return Object.keys(seasons).length ? seasons : null;
+  }
 
+  function buildModel(snap) {
+    var seasons = snapshotSeasons(snap);
+    return seasons ? finalize(seasons) : null;
+  }
+
+  /* Values derived from the season map, so a live merge can compute them again. */
+  function finalize(seasons) {
     var order = [CURRENT_SEASON].concat(PAST_SEASONS);
     var best = null;
     order.forEach(function (s) {
@@ -268,6 +357,115 @@
       awardCount: awards,
       inspireCount: inspires
     };
+  }
+
+  /* Live records from the matches query; null when nothing was played yet. */
+  function recordFrom(parts) {
+    if (!Array.isArray(parts)) return null;
+    var wins = 0, losses = 0, ties = 0;
+    parts.forEach(function (part) {
+      var m = part && part.match;
+      if (!part || !m || !m.hasBeenPlayed || !m.scores) return;
+      var mine = part.alliance === "Red" ? m.scores.red : m.scores.blue;
+      var opp = part.alliance === "Red" ? m.scores.blue : m.scores.red;
+      if (!mine || !opp || !isNum(mine.totalPointsNp) || !isNum(opp.totalPointsNp)) return;
+      if (mine.totalPointsNp > opp.totalPointsNp) wins++;
+      else if (mine.totalPointsNp < opp.totalPointsNp) losses++;
+      else ties++;
+    });
+    var played = wins + losses + ties;
+    if (!played) return null;
+    return {
+      wins: wins, losses: losses, ties: ties, played: played,
+      winrate: Number((wins / played * 100).toFixed(1))
+    };
+  }
+
+  /* Live events of one season with their awards. The event high score needs a
+     request per event, so it stays at the snapshot value when there is one. */
+  function liveEvents(node, season, snapshotEvents) {
+    var list = node["e" + season];
+    if (!Array.isArray(list) || !list.length) return null;
+
+    /* Without match data we cannot tell whether we played, so the snapshot
+       (already merged and filtered) stays in charge for that season. */
+    var parts = node["m" + season];
+    if (!Array.isArray(parts)) return null;
+
+    var played = {};
+    var unattributed = false;
+    parts.forEach(function (part) {
+      var m = part && part.match;
+      if (!m || !m.hasBeenPlayed || !m.scores) return;
+      var code = m.event && m.event.code;
+      if (typeof code !== "string") { unattributed = true; return; }
+      var mine = part.alliance === "Red" ? m.scores.red : m.scores.blue;
+      var opp = part.alliance === "Red" ? m.scores.blue : m.scores.red;
+      if (!mine || !opp || !isNum(mine.totalPointsNp) || !isNum(opp.totalPointsNp)) return;
+      var st = played[code] || (played[code] = { wins: 0, losses: 0, ties: 0, played: 0 });
+      st.played++;
+      if (mine.totalPointsNp > opp.totalPointsNp) st.wins++;
+      else if (mine.totalPointsNp < opp.totalPointsNp) st.losses++;
+      else st.ties++;
+    });
+
+    /* A match without an event code cannot be counted per event, so the
+       snapshot (already merged and filtered) keeps that season. */
+    if (unattributed) return null;
+
+    var byEvent = {};
+    (Array.isArray(node.awards) ? node.awards : []).forEach(function (a) {
+      var clean = sanitizeAward(a);
+      if (!clean || !isNum(a.season) || Math.floor(a.season) !== season) return;
+      var code = a.event && a.event.code;
+      if (typeof code === "string") (byEvent[code] = byEvent[code] || []).push(clean);
+    });
+
+    var known = {};
+    (snapshotEvents || []).forEach(function (e) { known[e.code] = e; });
+
+    var out = [];
+    list.forEach(function (row) {
+      var ev = row && row.event;
+      if (!ev || typeof ev.code !== "string") return;
+      var was = known[ev.code];
+      var st = played[ev.code] || { wins: 0, losses: 0, ties: 0, played: 0 };
+      out.push({
+        code: ev.code,
+        name: typeof ev.name === "string" ? ev.name : ev.code,
+        start: typeof ev.start === "string" ? ev.start : null,
+        city: ev.location && typeof ev.location.city === "string" ? ev.location.city : null,
+        matches: st.played,
+        wins: st.wins,
+        losses: st.losses,
+        ties: st.ties,
+        awards: byEvent[ev.code] || [],
+        highScore: was ? was.highScore : null
+      });
+    });
+    return out.length ? dedupeEvents(out) : null;
+  }
+
+  /* Live values win where they exist; the snapshot keeps what the live query
+     does not cover (older records, event high scores). */
+  function mergeLive(model, live) {
+    var seasons = (model && model.seasons) || {};
+    ["past", "current"].forEach(function (key) {
+      var node = live && live[key];
+      if (!node || typeof node !== "object") return;
+      var list = key === "current" ? [CURRENT_SEASON] : PAST_SEASONS;
+      list.forEach(function (season) {
+        var entry = seasons[season] || sanitizeSeason(null, season);
+        var quick = sanitizeQuick(node["q" + season]);
+        if (quick) entry.quick = quick;
+        var record = recordFrom(node["m" + season]);
+        if (record) entry.record = record;
+        var events = liveEvents(node, season, entry.events);
+        if (events) entry.events = events;
+        seasons[season] = entry;
+      });
+    });
+    return finalize(seasons);
   }
 
   /* ---------- rendering (textContent only for snapshot values) ---------- */
@@ -459,6 +657,21 @@
     return li;
   }
 
+  /* Event with the most wins; ties go to the better win rate. */
+  function bestEvent(events) {
+    var best = null;
+    (events || []).forEach(function (ev) {
+      var wins = ev.wins || 0;
+      var played = wins + (ev.losses || 0) + (ev.ties || 0);
+      if (!wins || !played) return;
+      var rate = wins / played;
+      if (!best || wins > best.wins || (wins === best.wins && rate > best.rate)) {
+        best = { name: ev.name, wins: wins, played: played, rate: rate };
+      }
+    });
+    return best;
+  }
+
   function renderResults(m) {
     var code = lang();
     Array.prototype.forEach.call(document.querySelectorAll("[data-rtf-results]"), function (block) {
@@ -467,6 +680,18 @@
 
       var rate = block.querySelector("[data-rtf-winrate-year]");
       if (rate) rate.textContent = entry ? fmtWinrate(entry.record) : "—";
+
+      var best = bestEvent(entry ? entry.events : []);
+      var bestWrap = block.querySelector("[data-rtf-best-event]");
+      if (bestWrap) {
+        bestWrap.hidden = !best;
+        if (best) {
+          var bestRate = bestWrap.querySelector("[data-rtf-best-event-rate]");
+          if (bestRate) bestRate.textContent = (best.rate * 100).toFixed(1) + "%";
+          var bestName = bestWrap.querySelector("[data-rtf-best-event-name]");
+          if (bestName) bestName.textContent = best.name;
+        }
+      }
 
       var list = block.querySelector("[data-rtf-event-list]");
       if (!list || !entry) return;
@@ -490,29 +715,30 @@
 
   /* ---------- tabs (optional archive view) ---------- */
 
-  function wireTabs(m) {
-    var tabs = Array.prototype.slice.call(document.querySelectorAll(".year-tabs button"));
-    if (!tabs.length) return;
-
+  function showYear(year) {
+    if (!MODEL || !isNum(year)) return;
     var archive = document.getElementById("year-archive");
+    if (archive) {
+      fillArchive(archive, MODEL, year);
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rtf-stats]"), function (block) {
+      var s = parseInt(block.getAttribute("data-rtf-stats"), 10);
+      if (s === CURRENT_SEASON) return;
+      block.hidden = s !== year;
+    });
+  }
+
+  /* Bound once; the click reads the current model, so a live update stays in. */
+  function wireTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll(".year-tabs button"));
+    if (!tabs.length || tabsWired) return;
+    tabsWired = true;
 
     tabs.forEach(function (t) {
       t.addEventListener("click", function () {
         tabs.forEach(function (b) { b.setAttribute("aria-selected", String(b === t)); });
-        var year = parseInt(t.getAttribute("data-year-tab"), 10);
-
-        if (archive) {
-          fillArchive(archive, m, year);
-        } else {
-          Array.prototype.forEach.call(
-            document.querySelectorAll("[data-rtf-stats]"),
-            function (block) {
-              var s = parseInt(block.getAttribute("data-rtf-stats"), 10);
-              if (s === CURRENT_SEASON) return;
-              block.hidden = s !== year;
-            }
-          );
-        }
+        showYear(parseInt(t.getAttribute("data-year-tab"), 10));
       });
     });
   }
@@ -521,13 +747,14 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-rtf-stats]"), function (block) {
       if (block.getAttribute("data-rtf-stats-live") === "1") return;
       var note = block.querySelector("[data-rtf-stats-note]");
-      if (note) note.textContent = "Stats unavailable — the FTCScout snapshot did not load";
+      if (note) note.textContent = "Stats unavailable — live FTCScout data and the snapshot did not load";
     });
   }
 
   /* ---------- init ---------- */
 
   var MODEL = null;
+  var tabsWired = false;
 
   function renderAll() {
     if (!MODEL) return;
@@ -538,22 +765,19 @@
     renderBestNote(MODEL);
     renderResults(MODEL);
 
-    var archive = document.getElementById("year-archive");
-    if (archive) {
+    if (document.getElementById("year-archive")) {
       var sel = document.querySelector('.year-tabs button[aria-selected="true"]');
-      var year = sel ? parseInt(sel.getAttribute("data-year-tab"), 10) : 2025;
-      fillArchive(archive, MODEL, year);
+      showYear(sel ? parseInt(sel.getAttribute("data-year-tab"), 10) : 2025);
     }
   }
 
   document.addEventListener("rtf:refresh", renderAll);
 
-  function applyModel(snap) {
-    var m = buildModel(snap);
-    if (!m) return false;
-    MODEL = m;
+  function applyModel(model) {
+    if (!model) return false;
+    MODEL = model;
     renderAll();
-    wireTabs(m);
+    wireTabs();
     return true;
   }
 
@@ -583,9 +807,54 @@
       });
   }
 
+  function post(query) {
+    var t = withTimeout(12000);
+    return fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: query }),
+      signal: t.signal
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (json) {
+        t.clear();
+        if (!json || typeof json !== "object" || json.errors) throw new Error("bad payload");
+        var data = json.data;
+        if (!data || typeof data !== "object") throw new Error("empty data");
+        return data;
+      })
+      .catch(function () {
+        t.clear();
+        return null;
+      });
+  }
+
+  function gql() {
+    return Promise.all([post(QUERY_PAST), post(QUERY_CURRENT)]).then(function (parts) {
+      var data = {
+        past: parts[0] && parts[0].past,
+        current: parts[1] && parts[1].current
+      };
+      if (!data.past && !data.current) throw new Error("empty data");
+      return data;
+    }).catch(function () {
+      return null;
+    });
+  }
+
+  /* Snapshot first, so the page fills at once; the live query then replaces the
+     values it covers. When the live query fails, the snapshot stays. */
   function init() {
     loadSnapshot().then(function (snap) {
-      if (!applyModel(snap)) markUnavailable();
+      var model = snap ? buildModel(snap) : null;
+      if (model) applyModel(model);
+      gql().then(function (live) {
+        if (live) applyModel(mergeLive(model, live));
+        else if (!model) markUnavailable();
+      });
     });
   }
 

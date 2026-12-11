@@ -1126,6 +1126,13 @@ html[data-theme="dark"] .role-badge b { color: var(--accent); }
   color: var(--text-soft);
 }
 .season-mark .win-rate b { color: var(--accent); font-size: 1.02rem; }
+.season-mark .win-rate.best-event { margin-top: 6px; }
+.season-mark .best-event-name {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--text-soft);
+}
 
 /* "Best season" flag: star below the OPR bubble */
 .season-block.best .best-flag {

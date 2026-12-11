@@ -110,11 +110,11 @@
               <div class="label" data-i18n="fact_winrate">Latest match win rate</div>
             </div>
             <div class="fact">
-              <div class="value">8</div>
+              <div class="value" data-rtf-awards-count>8</div>
               <div class="label" data-i18n="fact_awards">Awards · Decode</div>
             </div>
             <div class="fact">
-              <div class="value">2</div>
+              <div class="value" data-rtf-inspire-count>2</div>
               <div class="label" data-i18n="fact_inspires">Inspires · Decode</div>
             </div>
           </div>
@@ -341,14 +341,31 @@
         </div>
 
         <div class="season-rail">
+          <!-- 2026 · current season, team #37548 -->
+          <article class="season-block" data-current="true" data-rtf-results="2026">
+            <div class="season-mark">
+              <div class="season-year">2026</div>
+              <span class="game-chip">Season 2026</span>
+              <p class="win-rate"><b data-rtf-winrate-year>—</b> <span data-i18n="win_rate">match win rate</span></p>
+            </div>
+            <ul class="event-list" data-rtf-event-list>
+              <li class="event">
+                <div class="event-name">Qualifier The Hague <span class="place">· The Hague</span></div>
+                <div class="chips">
+                  <span class="chip win"><span class="medal"></span><span>Inspire award</span></span>
+                </div>
+              </li>
+            </ul>
+          </article>
+
           <!-- 2025 · Decode -->
-          <article class="season-block" data-current="true">
+          <article class="season-block" data-rtf-results="2025">
             <div class="season-mark">
               <div class="season-year">2025</div>
               <span class="game-chip">Decode</span>
-              <p class="win-rate"><b data-rtf-winrate-live>—</b> <span data-i18n="win_rate">match win rate</span></p>
+              <p class="win-rate"><b data-rtf-winrate-year>—</b> <span data-i18n="win_rate">match win rate</span></p>
             </div>
-            <ul class="event-list">
+            <ul class="event-list" data-rtf-event-list>
               <li class="event">
                 <div class="event-name">Canada Cup Premier Event <span class="place">· Toronto</span></div>
                 <div class="chips">
@@ -375,12 +392,13 @@
           </article>
 
           <!-- 2024 · Into the Deep -->
-          <article class="season-block">
+          <article class="season-block" data-rtf-results="2024">
             <div class="season-mark">
               <div class="season-year">2024</div>
               <span class="game-chip">Into the Deep</span>
+              <p class="win-rate"><b data-rtf-winrate-year>—</b> <span data-i18n="win_rate">match win rate</span></p>
             </div>
-            <ul class="event-list">
+            <ul class="event-list" data-rtf-event-list>
               <li class="event">
                 <div class="event-name" data-i18n="ev_worlds">FIRST World Championship <span class="place">· Houston</span></div>
                 <div class="chips">
@@ -406,12 +424,13 @@
           </article>
 
           <!-- 2023 · Center Stage -->
-          <article class="season-block">
+          <article class="season-block" data-rtf-results="2023">
             <div class="season-mark">
               <div class="season-year">2023</div>
               <span class="game-chip">Center Stage</span>
+              <p class="win-rate"><b data-rtf-winrate-year>—</b> <span data-i18n="win_rate">match win rate</span></p>
             </div>
-            <ul class="event-list">
+            <ul class="event-list" data-rtf-event-list>
               <li class="event">
                 <div class="event-name">France Championship <span class="place">· Lyon</span></div>
               </li>
@@ -431,12 +450,13 @@
           </article>
 
           <!-- 2022 · Power Play -->
-          <article class="season-block">
+          <article class="season-block" data-rtf-results="2022">
             <div class="season-mark">
               <div class="season-year">2022</div>
               <span class="game-chip">Power Play</span>
+              <p class="win-rate"><b data-rtf-winrate-year>—</b> <span data-i18n="win_rate">match win rate</span></p>
             </div>
-            <ul class="event-list">
+            <ul class="event-list" data-rtf-event-list>
               <li class="event">
                 <div class="event-name">Lyon <span class="place">· France</span></div>
               </li>
@@ -492,7 +512,7 @@
               </div>
             </div>
             <p class="stat-foot">
-              <span data-rtf-stats-note data-i18n="s2026_note">Our first events under the new number are upcoming</span>
+              <span data-rtf-stats-note></span>
             </p>
           </article>
 
@@ -748,7 +768,7 @@
     </div>
   </footer>
 
-  <img class="frox-peek" src="frox-logo.svg" alt="" aria-hidden="true" width="630" height="885" decoding="async">
+  <img class="frox-peek" src="frox-logo.svg" alt="" aria-hidden="true" width="630" height="885" decoding="async" draggable="false" title="Drag to scroll">
   <script src="assets/index.js" defer></script>
   <script src="assets/robot3d.js" defer></script>
   <script>
@@ -871,9 +891,9 @@
   </script>
 
   <script>
-    /* Desktop scrolling: the Frox replaces the native bar, wheel movement is
-       damped instead of stepped, and the Frox trails/leans with velocity.
-       Keyboard, touch and anchor navigation keep native behaviour. */
+    /* Desktop scrolling: the Frox replaces the native bar. Wheel and drag
+       movement is damped instead of stepped, and the Frox trails and leans
+       with the scroll speed. Keyboard, touch and anchor links stay native. */
     (function () {
       "use strict";
 
@@ -883,18 +903,25 @@
       var root = document.documentElement;
       var desktop = window.matchMedia("(min-width: 1280px) and (pointer: fine)");
       var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-      var size = 0;
+      var PAD = 78;      /* gap between the Frox and the viewport edges */
+      var TILT = 0.012;  /* px of lean per px/s of scroll speed */
+
+      var foxSize = 0;
       var foxTop = null;
       var foxVel = 0;
       var foxRaf = 0;
       var foxLast = 0;
+      var foxSpeed = 0;
       var lastScroll = window.scrollY;
-      var scrollSpeed = 0;
-      var targetY = window.scrollY;
-      var smoothY = window.scrollY;
+
+      var targetY = window.scrollY;  /* where the eased scroll is going */
+      var smoothY = window.scrollY;  /* where the page is now */
       var scrollRaf = 0;
       var scrollLast = 0;
-      var wheelScrolling = false;
+      var easing = false;            /* an eased scroll owns the position */
+
+      var dragId = null;
+      var dragY = 0;
 
       function clamp(value, min, max) {
         return Math.max(min, Math.min(max, value));
@@ -904,19 +931,16 @@
         return Math.max(0, root.scrollHeight - window.innerHeight);
       }
 
-      function measure() {
-        size = peek.offsetWidth;
-        targetY = clamp(targetY, 0, pageMax());
-        smoothY = clamp(smoothY, 0, pageMax());
+      /* Pointer range the Frox covers; also the px of pointer per page px. */
+      function travel() {
+        return Math.max(1, window.innerHeight - PAD * 2 - foxSize);
       }
 
       function foxTarget() {
-        if (!size) return null;
+        if (!foxSize) return null;
         var max = pageMax();
         var progress = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
-        var pad = 78;
-        var range = Math.max(0, window.innerHeight - pad * 2 - size);
-        return pad + size / 2 + range * progress;
+        return PAD + foxSize / 2 + travel() * progress;
       }
 
       function paintFox(top, lean, pull) {
@@ -925,17 +949,25 @@
         peek.style.setProperty("--fox-pull", pull.toFixed(2) + "px");
       }
 
+      /* Park the Frox on its scroll position, straight and at rest. */
+      function holdFox(top) {
+        foxTop = top;
+        foxVel = 0;
+        foxSpeed = 0;
+        lastScroll = window.scrollY;
+        paintFox(top, 0, 0);
+      }
+
+      /* Put the eased target and the speed sample back on the real position. */
+      function syncScroll() {
+        targetY = smoothY = lastScroll = window.scrollY;
+      }
+
       function startFox() {
-        if (!size) return;
+        if (!foxSize) return;
         if (reduced.matches) {
-          var direct = foxTarget();
-          if (direct !== null) {
-            foxTop = direct;
-            foxVel = 0;
-            scrollSpeed = 0;
-            paintFox(direct, 0, 0);
-            lastScroll = window.scrollY;
-          }
+          var target = foxTarget();
+          if (target !== null) holdFox(target);
           return;
         }
         if (!foxRaf) {
@@ -955,35 +987,30 @@
         foxVel += ((target - foxTop) * 120 - foxVel * 20) * dt;
         foxTop += foxVel * dt;
 
-        var pad = 78;
-        var minTop = pad + size / 2;
-        var maxTop = Math.max(minTop, window.innerHeight - pad - size / 2);
-        if (foxTop < minTop) {
-          foxTop = minTop;
-          foxVel *= -0.24;
-        } else if (foxTop > maxTop) {
-          foxTop = maxTop;
+        var minTop = PAD + foxSize / 2;
+        var maxTop = Math.max(minTop, window.innerHeight - PAD - foxSize / 2);
+        if (foxTop < minTop || foxTop > maxTop) {
+          foxTop = clamp(foxTop, minTop, maxTop);
           foxVel *= -0.24;
         }
 
-        var y = window.scrollY;
-        var velocity = (y - lastScroll) / dt;
-        lastScroll = y;
-        scrollSpeed += (velocity - scrollSpeed) * Math.min(1, dt * 12);
-        var lean = clamp(scrollSpeed * 0.012, -7, 7);
-        var pull = -Math.min(18, Math.abs(scrollSpeed) * 0.012);
-        paintFox(foxTop, lean, pull);
+        var step = (window.scrollY - lastScroll) / dt;
+        lastScroll = window.scrollY;
+        foxSpeed += (step - foxSpeed) * Math.min(1, dt * 12);
+        var tilt = foxSpeed * TILT;
+        paintFox(foxTop, clamp(tilt, -7, 7), -Math.min(18, Math.abs(tilt)));
 
-        if (Math.abs(target - foxTop) < 0.2 &&
-            Math.abs(foxVel) < 0.5 &&
-            Math.abs(scrollSpeed) < 8) {
-          foxTop = target;
-          foxVel = 0;
-          scrollSpeed = 0;
-          paintFox(target, 0, 0);
+        if (Math.abs(target - foxTop) < 0.2 && Math.abs(foxVel) < 0.5 &&
+            Math.abs(foxSpeed) < 8) {
+          holdFox(target);
         } else {
           foxRaf = requestAnimationFrame(foxFrame);
         }
+      }
+
+      function applyScroll() {
+        window.scrollTo({ top: smoothY, left: 0, behavior: "instant" });
+        startFox();
       }
 
       function stopScroll() {
@@ -991,8 +1018,8 @@
           cancelAnimationFrame(scrollRaf);
           scrollRaf = 0;
         }
-        wheelScrolling = false;
-        smoothY = targetY = window.scrollY;
+        easing = false;
+        syncScroll();
       }
 
       function stepScroll(now) {
@@ -1004,21 +1031,19 @@
         var remaining = targetY - smoothY;
         if (Math.abs(remaining) < 0.35) {
           smoothY = targetY;
-          wheelScrolling = false;
-          window.scrollTo({ top: smoothY, left: 0, behavior: "instant" });
-          startFox();
+          easing = false;
+          applyScroll();
           return;
         }
         var ease = 1 - Math.exp(-dt * (7 + Math.min(9, Math.abs(remaining) / 180)));
         smoothY = clamp(smoothY + remaining * ease, 0, max);
-        window.scrollTo({ top: smoothY, left: 0, behavior: "instant" });
-        startFox();
+        applyScroll();
         scrollRaf = requestAnimationFrame(stepScroll);
       }
 
       function startScroll() {
         if (scrollRaf) return;
-        wheelScrolling = true;
+        easing = true;
         scrollLast = performance.now();
         scrollRaf = requestAnimationFrame(stepScroll);
       }
@@ -1031,9 +1056,7 @@
         if (target && target.closest && target.closest("textarea, select, input, [data-native-scroll]")) return;
 
         event.preventDefault();
-        if (!scrollRaf) {
-          smoothY = targetY = window.scrollY;
-        }
+        if (!scrollRaf) syncScroll();
         var delta = event.deltaY;
         if (event.deltaMode === 1) delta *= 18;
         else if (event.deltaMode === 2) delta *= window.innerHeight;
@@ -1042,31 +1065,66 @@
       }
 
       function onScroll() {
-        if (!wheelScrolling) {
-          targetY = smoothY = window.scrollY;
-          lastScroll = window.scrollY;
+        if (!easing) syncScroll();
+        startFox();
+      }
+
+      /* Hold the Frox itself and drag to scroll. Relative drag keeps the Frox
+         under the pointer, like a scroll thumb. */
+      function onGrabDown(event) {
+        if (!desktop.matches || event.button > 0 || pageMax() <= 0) return;
+        stopScroll();
+        dragId = event.pointerId;
+        dragY = event.clientY;
+        root.classList.add("frox-dragging");
+        if (peek.setPointerCapture) {
+          try { peek.setPointerCapture(dragId); } catch (e) {}
         }
+        event.preventDefault();
+      }
+
+      function onGrabMove(event) {
+        if (dragId === null || event.pointerId !== dragId) return;
+        var max = pageMax();
+        var delta = (event.clientY - dragY) * (max / travel());
+        dragY = event.clientY;
+        if (!delta) return;
+        targetY = clamp(targetY + delta, 0, max);
+        if (reduced.matches) {
+          smoothY = targetY;
+          applyScroll();
+          return;
+        }
+        /* Same damped path as the wheel: the page eases to the pointer and the
+           Frox leans and trails with the resulting speed. */
+        startScroll();
+      }
+
+      function endGrab(event) {
+        if (dragId === null) return;
+        if (event && event.pointerId !== dragId) return;
+        if (peek.hasPointerCapture && peek.hasPointerCapture(dragId)) {
+          peek.releasePointerCapture(dragId);
+        }
+        dragId = null;
+        root.classList.remove("frox-dragging");
+        /* Let the running ease settle where it is; no jump on release. */
         startFox();
       }
 
       function refresh() {
-        if (scrollRaf) {
-          cancelAnimationFrame(scrollRaf);
-          scrollRaf = 0;
-        }
-        wheelScrolling = false;
-        measure();
-        targetY = smoothY = window.scrollY;
+        stopScroll();
+        foxSize = peek.offsetWidth;
         var target = foxTarget();
-        if (target !== null) {
-          foxTop = target;
-          foxVel = 0;
-          scrollSpeed = 0;
-          paintFox(target, 0, 0);
-        }
-        lastScroll = window.scrollY;
+        if (target !== null) holdFox(target);
         root.classList.toggle("frox-scroll", desktop.matches);
       }
+
+      peek.addEventListener("pointerdown", onGrabDown);
+      peek.addEventListener("pointermove", onGrabMove);
+      peek.addEventListener("pointerup", endGrab);
+      peek.addEventListener("pointercancel", endGrab);
+      peek.addEventListener("lostpointercapture", endGrab);
 
       window.addEventListener("wheel", onWheel, { passive: false });
       window.addEventListener("scroll", onScroll, { passive: true });
@@ -1086,22 +1144,22 @@
         if (event.target.closest && event.target.closest('a[href^="#"]')) stopScroll();
       });
       window.addEventListener("touchstart", stopScroll, { passive: true });
-      if (desktop.addEventListener) {
-        desktop.addEventListener("change", refresh);
-        reduced.addEventListener("change", refresh);
-      } else {
-        desktop.addListener(refresh);
-        reduced.addListener(refresh);
+      /* A refresh from the stats or the language switcher must not stop a drag;
+         only the Frox leaving the desktop layout does. */
+      function onLayoutChange() {
+        if (!desktop.matches) endGrab(null);
+        refresh();
       }
 
-      measure();
-      if (desktop.matches) root.classList.add("frox-scroll");
-      var initial = foxTarget();
-      if (initial !== null) {
-        foxTop = initial;
-        paintFox(initial, 0, 0);
+      if (desktop.addEventListener) {
+        desktop.addEventListener("change", onLayoutChange);
+        reduced.addEventListener("change", onLayoutChange);
+      } else {
+        desktop.addListener(onLayoutChange);
+        reduced.addListener(onLayoutChange);
       }
-      lastScroll = window.scrollY;
+
+      refresh();
     })();
   </script>
 

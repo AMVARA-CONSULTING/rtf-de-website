@@ -165,6 +165,7 @@ When you (the adapting agent) run against a new project, your deliverable is:
 
 | Variable | Meaning |
 |----------|---------|
+| `AGENT_CURSOR_MODEL` | cursor-agent `--model` (default `default` = Auto). **Required pin** — without `--model` the CLI can silently bill `grok-4.7-high`. |
 | `AGENT_GH_REPO` | `owner/repo` for issues |
 | `AGENT_DOCKER_CONTAINERS` | Space-separated names for log heuristics |
 | `AGENT_INTEGRATION_BRANCH` | Day-to-day branch (often `development`) |

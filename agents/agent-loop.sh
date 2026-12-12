@@ -48,6 +48,11 @@ have_cursor_agent() {
   command -v cursor-agent >/dev/null 2>&1
 }
 
+# Model id for every cursor-agent step. CLI id `default` is Cursor Auto (not a grok-* sticky).
+# Without an explicit --model, cursor-agent can silently bill grok-4.7-high / composer / etc.
+# Override with AGENT_CURSOR_MODEL in agents/autoagents.env — do not leave invocations unpinned.
+AGENT_CURSOR_MODEL="${AGENT_CURSOR_MODEL:-default}"
+
 # Wall-clock limit for cursor-agent (seconds). 0 = no limit (AGENT_CURSOR_TIMEOUT=0).
 # Per-step overrides: AGENT_TESTER_TIMEOUT_MINUTES (default 38), AGENT_FEAT_TIMEOUT_MINUTES,
 # AGENT_CODER_TIMEOUT_MINUTES; else AGENT_CURSOR_TIMEOUT_MINUTES (default 25).
@@ -499,7 +504,8 @@ run_agent() {
     local _t0 _t1 _elapsed
     _t0=$(date +%s)
     set +e
-    invoke_cursor_agent "$step" --yolo -p "$prompt" "$msg"
+    echo "cursor-agent model: ${AGENT_CURSOR_MODEL} (AGENT_CURSOR_MODEL)" >&2
+    invoke_cursor_agent "$step" --model "$AGENT_CURSOR_MODEL" --yolo -p "$prompt" "$msg"
     local _ca_rc=$?
     set -e
     _t1=$(date +%s)
@@ -980,6 +986,7 @@ Environment (see agents/IFNEWMUST.md and agents/autoagents.env.example):
   AGENT_001_RUN_WHEN_GH_UNKNOWN  If 1, run 001 when gh failed/missing and digest otherwise empty.
   AGENT_COMMITTER_USE_CURSOR   If 1 (default), run 040-committer via cursor-agent when there is real (non-stamp) dirty work. Stamp-only dirty trees never commit/push.
   AGENT_001_LOCAL_LOG_REVIEWER  If not 0 (default 1), never invoke cursor-agent for 001 when only Docker log heuristics fired and GitHub is clean.
+  AGENT_CURSOR_MODEL               cursor-agent --model id (default: default = Cursor Auto; pin required — without --model the CLI can bill grok-4.7-high).
   AGENT_CURSOR_TIMEOUT             If 0, no wall-clock limit on cursor-agent (default: on).
   Redmine time_entry               Uses only task Meta "Agent runtime (sec)" (sum of feat/coding/handoff/testing/closing wall-clock). Never invents hours from FEAT stamp → Closed at.
   AGENT_CURSOR_TIMEOUT_MINUTES     Default max minutes per step (default: 25).

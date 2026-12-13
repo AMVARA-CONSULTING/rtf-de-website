@@ -33,3 +33,76 @@ jobs:
           script_stop: true
           # Forced authorized_keys command ignores this; keep a clear marker.
           script: rtf-deploy-prod
+
+      - name: Discord notify (success)
+        if: success()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.RTF_DISCORD_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          SHA="${GITHUB_SHA}"
+          SHORT="${SHA:0:8}"
+          MSG=$(jq -r '.head_commit.message // .commits[-1].message // "manual deploy"' "$GITHUB_EVENT_PATH" | head -n1)
+          AUTHOR=$(jq -r '.head_commit.author.name // .pusher.name // .sender.login // "unknown"' "$GITHUB_EVENT_PATH")
+          COMPARE=$(jq -r '.compare // empty' "$GITHUB_EVENT_PATH")
+          REPO_URL="${{ github.server_url }}/${{ github.repository }}"
+          COMMIT_URL="${REPO_URL}/commit/${SHA}"
+          BRANCH_URL="${REPO_URL}/commits/prod"
+          DESC="${AUTHOR} deployed branch [prod](${BRANCH_URL}) of [${{ github.repository }}](${REPO_URL}) to https://rtf.de"
+          if [[ -n "${COMPARE}" ]]; then
+            DESC="${DESC} ([Compare changes](${COMPARE}))"
+          fi
+          DESC="${DESC}"$'\n'"[${SHORT}](${COMMIT_URL}): ${MSG}"
+          BODY=$(jq -n \
+            --arg username "rtf.de deploy" \
+            --arg description "$DESC" \
+            '{username:$username, embeds:[{description:$description, color:3359829}]}')
+          curl -sS -H 'Content-Type: application/json' -d "$BODY" "$DISCORD_WEBHOOK_URL" >/dev/null
+          echo "discord notify: success posted"
+
+      - name: Discord notify (failure)
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.RTF_DISCORD_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          SHA="${GITHUB_SHA}"
+          SHORT="${SHA:0:8}"
+          MSG=$(jq -r '.head_commit.message // .commits[-1].message // "manual deploy"' "$GITHUB_EVENT_PATH" | head -n1)
+          AUTHOR=$(jq -r '.head_commit.author.name // .pusher.name // .sender.login // "unknown"' "$GITHUB_EVENT_PATH")
+          REPO_URL="${{ github.server_url }}/${{ github.repository }}"
+          RUN_URL="${REPO_URL}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${REPO_URL}/commit/${SHA}"
+          DESC="${AUTHOR} deploy FAILED for branch prod of [${{ github.repository }}](${REPO_URL}) → https://rtf.de"
+          DESC="${DESC}"$'\n'"[${SHORT}](${COMMIT_URL}): ${MSG}"
+          DESC="${DESC}"$'\n'"[Actions run](${RUN_URL})"
+          BODY=$(jq -n \
+            --arg username "rtf.de deploy" \
+            --arg description "$DESC" \
+            '{username:$username, embeds:[{description:$description, color:15158332}]}')
+          curl -sS -H 'Content-Type: application/json' -d "$BODY" "$DISCORD_WEBHOOK_URL" >/dev/null
+          echo "discord notify: failure posted"
+
+  notify_gate_failure:
+    name: Discord notify (gate failed)
+    needs: gate
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post failure to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.RTF_DISCORD_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          SHA="${GITHUB_SHA}"
+          SHORT="${SHA:0:8}"
+          MSG=$(jq -r '.head_commit.message // .commits[-1].message // "manual deploy"' "$GITHUB_EVENT_PATH" | head -n1)
+          AUTHOR=$(jq -r '.head_commit.author.name // .pusher.name // .sender.login // "unknown"' "$GITHUB_EVENT_PATH")
+          REPO_URL="${{ github.server_url }}/${{ github.repository }}"
+          RUN_URL="${REPO_URL}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${REPO_URL}/commit/${SHA}"
+          DESC="${AUTHOR} CDN gate FAILED for branch prod of [${{ github.repository }}](${REPO_URL}) (no deploy)"
+          DESC="${DESC}"$'\n'"[${SHORT}](${COMMIT_URL}): ${MSG}"
+          DESC="${DESC}"$'\n'"[Actions run](${RUN_URL})"
+          BODY=$(jq -n --arg username "rtf.de deploy" --arg description "$DESC" '{username:$username, embeds:[{description:$description, color:15158332}]}')
+          curl -sS -H 'Content-Type: application/json' -d "$BODY" "$DISCORD_WEBHOOK_URL" >/dev/null

@@ -16,7 +16,8 @@ Autoagents live under **`agents/`**. See **`agents/IFNEWMUST.md`** for install r
 |------|--------|
 | GitHub | https://github.com/Robotic-Tech-Frox/robotic-tech-frox.github.io |
 | Issue tracker | GitHub (`AGENT_ISSUE_TRACKER=github`) |
-| Integration / production branch | `main` |
+| Working branch | `main` |
+| Production / deploy branch | `prod` (GitHub Actions → live www) |
 | `APP_CODE_DIRS` | `assets/` `resources/` `onshape/` `tools/` (+ root `*.html`) |
 | Preview container | `rtf_de` on `127.0.0.1:9086` (compose under sibling `../rtf_de/`) |
 | Preview URL | https://rtf.amvara.de |
@@ -69,11 +70,21 @@ Autoagents live under **`agents/`**. See **`agents/IFNEWMUST.md`** for install r
 
 ## Git
 
-- Work on **`main`**.
-- Before edits: **`./scripts/git-sync-development.sh`**.
+- Day-to-day work on **`main`** (client default upload branch).
+- **Live deploy branch:** **`prod`**. Merge or push to `prod` triggers GitHub Actions → allowlisted promote into `rtf_de/www` (https://rtf.de). Zero Amvara approval required.
+- No staging host. No deploy from `main` alone.
+- Before agent edits: **`./scripts/git-sync-development.sh`**.
 - Author/committer: **Luipy56** via `agents/autoagents.env` (`GIT_AUTHOR_*` / `GIT_COMMITTER_*`). Never commit as `root`.
 - Never add `Co-authored-by:` or agent/IDE branding.
 - Do not force-push. Do not push secrets.
+
+### Client release (zero friction)
+
+1. Push commits to **`main`**.
+2. Merge **`main` → `prod`** (PR or fast-forward; direct push to `prod` is allowed).
+3. GitHub Action **Deploy prod to rtf.de** runs CDN gate + SSH deploy on amvara2.
+
+Promote allowlist / deny list: `docs/promote/preview-www-allowlist.md` (+ `og-image.png`, `apple-touch-icon.png`). Host script: `/usr/local/sbin/rtf-deploy-prod.sh`.
 
 ## Host scripts
 

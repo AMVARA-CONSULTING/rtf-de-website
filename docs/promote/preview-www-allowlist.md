@@ -12,6 +12,8 @@ Promote **only** product paths when a task asks. Prefer per-file or per-tree `rs
 | `seasons.html` | If present / linked |
 | `frox-logo.svg` | Brand |
 | `frox_head.svg` | Brand |
+| `og-image.png` | Open Graph |
+| `apple-touch-icon.png` | Icons |
 | `assets/` | CSS, JS, fonts, models, vendor, data snapshots, SVGs |
 
 Example (from repo root):

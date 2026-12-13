@@ -1,0 +1,35 @@
+name: Deploy prod to rtf.de
+
+on:
+  push:
+    branches: [prod]
+  workflow_dispatch:
+
+concurrency:
+  group: rtf-de-prod-deploy
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: CDN gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan allowlisted site files for CDN URLs
+        run: bash ./scripts/cdn-gate.sh
+
+  deploy:
+    name: Deploy via SSH
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH forced-command deploy on amvara2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.RTF_DEPLOY_HOST }}
+          port: ${{ secrets.RTF_DEPLOY_PORT }}
+          username: ${{ secrets.RTF_DEPLOY_USER }}
+          key: ${{ secrets.RTF_DEPLOY_SSH_KEY }}
+          script_stop: true
+          # Forced authorized_keys command ignores this; keep a clear marker.
+          script: rtf-deploy-prod

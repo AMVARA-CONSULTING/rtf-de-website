@@ -52,3 +52,7 @@ curl -s -o /dev/null -w "%{http_code} %{url_effective}\n" \
 ```
 
 Expect **200** for `/` and `/assets/…`; **404** for deny paths.
+
+# Pipeline E2E
+
+Verified: main → prod → Actions → www + Discord.

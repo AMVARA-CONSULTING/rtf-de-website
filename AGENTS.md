@@ -87,8 +87,9 @@ Autoagents live under **`agents/`**. See **`agents/IFNEWMUST.md`** for install r
 Promote allowlist / deny list: `docs/promote/preview-www-allowlist.md` (+ `og-image.png`, `apple-touch-icon.png`). Host script: `/usr/local/sbin/rtf-deploy-prod.sh`.
 ### Cache busting (like amvara.de hashing)
 
-- **amvara.de:** Angular `outputHashing: all` renames bundles (e.g. `main-XXXX.js`) so nginx can use long `expires` safely.
-- **rtf.de:** static equivalent. On prod deploy, `scripts/stamp-cache-bust.sh` rewrites HTML asset refs to `?v=<8-char prod SHA>`, then promote. HTML stays `Cache-Control: no-cache`; JS/CSS may keep long max-age because the URL changes each deploy.
+- **amvara.de:** Angular `outputHashing: all` renames bundles (e.g. `main-XXXX.js`) so long `expires` is safe. Path changes = new cache key (not a query string).
+- **rtf.de:** same idea for a static site. Prod deploy runs `scripts/stamp-cache-bust.sh`: copies assets to `name-<prodSHA>.ext` and rewrites HTML to those **paths**. No `?v=` query busting.
+- **index.html** must not be long-cached (`Cache-Control: no-cache` on HAProxy). If HTML were cached, users would keep old asset paths forever — fingerprinting only helps when the document that references them is revalidated.
 
 
 ## Host scripts

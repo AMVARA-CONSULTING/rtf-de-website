@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Host-side deploy: fetch origin/prod into a worktree, promote allowlist to www, health-check.
+# Host-side deploy: fetch origin/prod into a worktree, stamp cache-bust, promote allowlist to www, health-check.
 # Intended as SSH forced-command for the GitHub Actions deploy key.
 set -euo pipefail
 
@@ -23,14 +23,29 @@ if [[ ! -x "$WT/scripts/promote-www.sh" ]]; then
   exit 1
 fi
 
+VER="$(git rev-parse --short=8 origin/prod)"
+if [[ -x "$WT/scripts/stamp-cache-bust.sh" ]]; then
+  "$WT/scripts/stamp-cache-bust.sh" --dir "$WT" --version "$VER"
+else
+  echo "remote-deploy-prod: warn — stamp-cache-bust.sh missing; promoting without bust" >&2
+fi
+
 "$WT/scripts/promote-www.sh" --source "$WT" --dest "$WWW" --backup "$BK"
 
-# Health checks (local container + public if possible)
 code_local="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: rtf.de' http://127.0.0.1:9086/ || true)"
 code_js="$(curl -sS -o /dev/null -w '%{http_code}' -H 'Host: rtf.de' http://127.0.0.1:9086/assets/index.js || true)"
 code_pub="$(curl -sS -o /dev/null -w '%{http_code}' https://rtf.de/ || true)"
 
-echo "health local=/$code_local js=$code_js public=$code_pub backup=$BK"
+echo "health local=/$code_local js=$code_js public=$code_pub backup=$BK version=$VER"
+
+# Confirm bust landed in promoted HTML
+if grep -q "assets/index.js?v=${VER}" "$WWW/index.html" && grep -q "assets/site.css?v=${VER}" "$WWW/index.html"; then
+  echo "cache-bust: OK index.js/site.css ?v=${VER}"
+else
+  echo "remote-deploy-prod: FAIL cache-bust markers missing in www/index.html" >&2
+  git worktree remove "$WT" --force || rm -rf "$WT"
+  exit 1
+fi
 
 git worktree remove "$WT" --force || rm -rf "$WT"
 

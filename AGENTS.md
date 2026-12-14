@@ -85,6 +85,11 @@ Autoagents live under **`agents/`**. See **`agents/IFNEWMUST.md`** for install r
 3. GitHub Action **Deploy prod to rtf.de** runs CDN gate + SSH deploy on amvara2.
 
 Promote allowlist / deny list: `docs/promote/preview-www-allowlist.md` (+ `og-image.png`, `apple-touch-icon.png`). Host script: `/usr/local/sbin/rtf-deploy-prod.sh`.
+### Cache busting (like amvara.de hashing)
+
+- **amvara.de:** Angular `outputHashing: all` renames bundles (e.g. `main-XXXX.js`) so nginx can use long `expires` safely.
+- **rtf.de:** static equivalent. On prod deploy, `scripts/stamp-cache-bust.sh` rewrites HTML asset refs to `?v=<8-char prod SHA>`, then promote. HTML stays `Cache-Control: no-cache`; JS/CSS may keep long max-age because the URL changes each deploy.
+
 
 ## Host scripts
 

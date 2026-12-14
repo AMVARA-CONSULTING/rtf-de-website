@@ -1,0 +1,5 @@
+# Robotic Tech Frox — https://rtf.de
+User-agent: *
+Allow: /
+
+Sitemap: https://rtf.de/sitemap.xml

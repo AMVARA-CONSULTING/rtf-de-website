@@ -40,7 +40,7 @@ fi
 
 if [[ -n "$BACKUP" ]]; then
   mkdir -p "$BACKUP"
-  for f in index.html seasons.html frox-logo.svg frox_head.svg og-image.png apple-touch-icon.png; do
+  for f in index.html seasons.html frox-logo.svg frox_head.svg og-image.png apple-touch-icon.png robots.txt sitemap.xml; do
     if [[ -e "$DEST/$f" ]]; then
       mkdir -p "$BACKUP/$(dirname "$f")"
       cp -a "$DEST/$f" "$BACKUP/$f"
@@ -59,6 +59,8 @@ rsync -a \
   --include='frox_head.svg' \
   --include='og-image.png' \
   --include='apple-touch-icon.png' \
+  --include='robots.txt' \
+  --include='sitemap.xml' \
   --exclude='*' \
   "$SOURCE"/ "$DEST"/
 

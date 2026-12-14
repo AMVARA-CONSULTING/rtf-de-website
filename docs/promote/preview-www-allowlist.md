@@ -14,12 +14,14 @@ Promote **only** product paths when a task asks. Prefer per-file or per-tree `rs
 | `frox_head.svg` | Brand |
 | `og-image.png` | Open Graph |
 | `apple-touch-icon.png` | Icons |
+| `robots.txt` | Crawl |
+| `sitemap.xml` | Crawl |
 | `assets/` | CSS, JS, fonts, models, vendor, data snapshots, SVGs |
 
 Example (from repo root):
 
 ```bash
-rsync -a index.html seasons.html frox-logo.svg frox_head.svg ../rtf_de/www/
+rsync -a index.html seasons.html frox-logo.svg frox_head.svg og-image.png apple-touch-icon.png robots.txt sitemap.xml ../rtf_de/www/
 rsync -a assets/ ../rtf_de/www/assets/
 ```
 

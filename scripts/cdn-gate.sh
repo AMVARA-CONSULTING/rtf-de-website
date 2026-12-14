@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 paths=()
-for p in index.html seasons.html frox-logo.svg frox_head.svg og-image.png apple-touch-icon.png; do
+for p in index.html seasons.html frox-logo.svg frox_head.svg og-image.png apple-touch-icon.png robots.txt sitemap.xml; do
   [[ -e "$p" ]] && paths+=("$p")
 done
 [[ -d assets ]] && paths+=(assets)
